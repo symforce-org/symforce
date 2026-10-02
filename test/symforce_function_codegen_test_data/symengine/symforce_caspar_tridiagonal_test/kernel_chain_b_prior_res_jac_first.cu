@@ -37,7 +37,7 @@ __global__ void __launch_bounds__(1024, 1)
 
   __shared__ double out_rTr_local[1];
 
-  double r0 = 0, r1 = 0, r2 = 0, r3 = 0, r4 = 0;
+  double r0 = 0, r1 = 0, r2 = 0, r3 = 0, r4 = 0, r5 = 0, r6 = 0, r7 = 0, r8 = 0;
   LoadShared<2, double, double>(b, 0 * b_num_alloc, b_indices_loc, (double*)inout_shared);
   if (global_thread_idx < problem_size) {
     ReadShared2<double>((double*)inout_shared, b_indices_loc[threadIdx.x].target, r0, r1);
@@ -47,45 +47,49 @@ __global__ void __launch_bounds__(1024, 1)
     ReadIdx2<1024, double, double, double2>(target, 0 * target_num_alloc, global_thread_idx, r2,
                                             r3);
     r4 = -1.00000000000000000e+00;
-    r2 = fma(r2, r4, r0);
-    r3 = fma(r3, r4, r1);
-    WriteIdx2<1024, double, double, double2>(out_res, 0 * out_res_num_alloc, global_thread_idx, r2,
-                                             r3);
+    r5 = fma(r2, r4, r0);
+    r6 = fma(r3, r4, r1);
+    WriteIdx2<1024, double, double, double2>(out_res, 0 * out_res_num_alloc, global_thread_idx, r5,
+                                             r6);
   };
   LoadShared<1, double, double>(b, 2 * b_num_alloc, b_indices_loc, (double*)inout_shared);
   if (global_thread_idx < problem_size) {
-    ReadShared1<double>((double*)inout_shared, b_indices_loc[threadIdx.x].target, r1);
+    ReadShared1<double>((double*)inout_shared, b_indices_loc[threadIdx.x].target, r7);
   };
   __syncthreads();
   if (global_thread_idx < problem_size) {
-    ReadIdx1<1024, double, double, double>(target, 2 * target_num_alloc, global_thread_idx, r0);
-    r0 = fma(r0, r4, r1);
-    WriteIdx1<1024, double, double, double>(out_res, 2 * out_res_num_alloc, global_thread_idx, r0);
-    r1 = fma(r2, r2, r0 * r0);
-    r1 = fma(r3, r3, r1);
+    ReadIdx1<1024, double, double, double>(target, 2 * target_num_alloc, global_thread_idx, r8);
+    r4 = fma(r8, r4, r7);
+    WriteIdx1<1024, double, double, double>(out_res, 2 * out_res_num_alloc, global_thread_idx, r4);
+    r5 = fma(r5, r5, r4 * r4);
+    r5 = fma(r6, r6, r5);
   };
-  SumStore<double>(out_rTr_local, (double*)inout_shared, 0, global_thread_idx < problem_size, r1);
+  SumStore<double>(out_rTr_local, (double*)inout_shared, 0, global_thread_idx < problem_size, r5);
   if (global_thread_idx < problem_size) {
-    r2 = r4 * r2;
-    r3 = r4 * r3;
+    r5 = -1.00000000000000000e+00;
+    r2 = fma(r2, r5, r0);
+    r2 = r5 * r2;
+    r3 = fma(r3, r5, r1);
+    r3 = r5 * r3;
     WriteSum2<double, double>((double*)inout_shared, r2, r3);
   };
   FlushSumShared<2, double>(out_b_njtr, 0 * out_b_njtr_num_alloc, b_indices_loc,
                             (double*)inout_shared);
   if (global_thread_idx < problem_size) {
-    r0 = r4 * r0;
-    WriteSum1<double, double>((double*)inout_shared, r0);
+    r8 = fma(r8, r5, r7);
+    r8 = r5 * r8;
+    WriteSum1<double, double>((double*)inout_shared, r8);
   };
   FlushSumShared<1, double>(out_b_njtr, 2 * out_b_njtr_num_alloc, b_indices_loc,
                             (double*)inout_shared);
   if (global_thread_idx < problem_size) {
-    r0 = 1.00000000000000000e+00;
-    WriteSum2<double, double>((double*)inout_shared, r0, r0);
+    r8 = 1.00000000000000000e+00;
+    WriteSum2<double, double>((double*)inout_shared, r8, r8);
   };
   FlushSumShared<2, double>(out_b_precond_diag, 0 * out_b_precond_diag_num_alloc, b_indices_loc,
                             (double*)inout_shared);
   if (global_thread_idx < problem_size) {
-    WriteSum1<double, double>((double*)inout_shared, r0);
+    WriteSum1<double, double>((double*)inout_shared, r8);
   };
   FlushSumShared<1, double>(out_b_precond_diag, 2 * out_b_precond_diag_num_alloc, b_indices_loc,
                             (double*)inout_shared);

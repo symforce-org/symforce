@@ -44,7 +44,7 @@ __global__ void __launch_bounds__(1024, 1) ChainCouplingResJacKernel(
                                         : SharedIndex{0xffffffff, 0xffff, 0xffff});
 
   double r0 = 0, r1 = 0, r2 = 0, r3 = 0, r4 = 0, r5 = 0, r6 = 0, r7 = 0, r8 = 0, r9 = 0, r10 = 0,
-         r11 = 0, r12 = 0, r13 = 0;
+         r11 = 0, r12 = 0, r13 = 0, r14 = 0, r15 = 0, r16 = 0;
   LoadShared<2, double, double>(a, 0 * a_num_alloc, a_indices_loc, (double*)inout_shared);
   if (global_thread_idx < problem_size) {
     ReadShared2<double>((double*)inout_shared, a_indices_loc[threadIdx.x].target, r0, r1);
@@ -54,96 +54,114 @@ __global__ void __launch_bounds__(1024, 1) ChainCouplingResJacKernel(
     ReadIdx2<1024, double, double, double2>(offset, 0 * offset_num_alloc, global_thread_idx, r2,
                                             r3);
     r4 = -1.00000000000000000e+00;
-    r2 = fma(r2, r4, r0);
+    r5 = fma(r2, r4, r0);
   };
   LoadShared<1, double, double>(b, 2 * b_num_alloc, b_indices_loc, (double*)inout_shared);
   if (global_thread_idx < problem_size) {
-    ReadShared1<double>((double*)inout_shared, b_indices_loc[threadIdx.x].target, r0);
+    ReadShared1<double>((double*)inout_shared, b_indices_loc[threadIdx.x].target, r6);
   };
   __syncthreads();
   if (global_thread_idx < problem_size) {
-    ReadIdx2<1024, double, double, double2>(weight, 4 * weight_num_alloc, global_thread_idx, r5,
-                                            r6);
+    ReadIdx2<1024, double, double, double2>(weight, 4 * weight_num_alloc, global_thread_idx, r7,
+                                            r8);
   };
   LoadShared<2, double, double>(b, 0 * b_num_alloc, b_indices_loc, (double*)inout_shared);
   if (global_thread_idx < problem_size) {
-    ReadShared2<double>((double*)inout_shared, b_indices_loc[threadIdx.x].target, r7, r8);
+    ReadShared2<double>((double*)inout_shared, b_indices_loc[threadIdx.x].target, r9, r10);
   };
   __syncthreads();
   if (global_thread_idx < problem_size) {
-    ReadIdx2<1024, double, double, double2>(weight, 2 * weight_num_alloc, global_thread_idx, r9,
-                                            r10);
-    r11 = fma(r8, r9, r0 * r5);
-    ReadIdx2<1024, double, double, double2>(weight, 0 * weight_num_alloc, global_thread_idx, r12,
-                                            r13);
-    r11 = fma(r7, r12, r11);
-    r2 = fma(r4, r11, r2);
-    r3 = fma(r3, r4, r1);
-    r8 = fma(r8, r10, r0 * r6);
-    r8 = fma(r7, r13, r8);
-    r3 = fma(r4, r8, r3);
-    WriteIdx2<1024, double, double, double2>(out_res, 0 * out_res_num_alloc, global_thread_idx, r2,
-                                             r3);
-    r8 = r4 * r2;
-    r7 = r4 * r3;
-    WriteSum2<double, double>((double*)inout_shared, r8, r7);
+    ReadIdx2<1024, double, double, double2>(weight, 2 * weight_num_alloc, global_thread_idx, r11,
+                                            r12);
+    r13 = fma(r10, r11, r6 * r7);
+    ReadIdx2<1024, double, double, double2>(weight, 0 * weight_num_alloc, global_thread_idx, r14,
+                                            r15);
+    r13 = fma(r9, r14, r13);
+    r5 = fma(r4, r13, r5);
+    r13 = fma(r3, r4, r1);
+    r16 = fma(r10, r12, r6 * r8);
+    r16 = fma(r9, r15, r16);
+    r13 = fma(r4, r16, r13);
+    WriteIdx2<1024, double, double, double2>(out_res, 0 * out_res_num_alloc, global_thread_idx, r5,
+                                             r13);
+    r13 = -1.00000000000000000e+00;
+    r5 = fma(r2, r13, r0);
+    r16 = fma(r10, r11, r6 * r7);
+    r16 = fma(r9, r14, r16);
+    r5 = fma(r13, r16, r5);
+    r5 = r13 * r5;
+    r16 = fma(r3, r13, r1);
+    r4 = fma(r10, r12, r6 * r8);
+    r4 = fma(r9, r15, r4);
+    r16 = fma(r13, r4, r16);
+    r16 = r13 * r16;
+    WriteSum2<double, double>((double*)inout_shared, r5, r16);
   };
   FlushSumShared<2, double>(out_a_njtr, 0 * out_a_njtr_num_alloc, a_indices_loc,
                             (double*)inout_shared);
   if (global_thread_idx < problem_size) {
-    r7 = 1.00000000000000000e+00;
-    WriteSum2<double, double>((double*)inout_shared, r7, r7);
+    r16 = 1.00000000000000000e+00;
+    WriteSum2<double, double>((double*)inout_shared, r16, r16);
   };
   FlushSumShared<2, double>(out_a_precond_diag, 0 * out_a_precond_diag_num_alloc, a_indices_loc,
                             (double*)inout_shared);
   if (global_thread_idx < problem_size) {
-    r7 = r12 * r4;
-    r8 = r13 * r4;
+    r16 = -1.00000000000000000e+00;
+    r5 = r14 * r16;
+    r13 = r15 * r16;
     WriteIdx2<1024, double, double, double2>(out_b_jac, 0 * out_b_jac_num_alloc, global_thread_idx,
-                                             r7, r8);
-    r8 = r9 * r4;
-    r7 = r10 * r4;
+                                             r5, r13);
+    r13 = r11 * r16;
+    r5 = r12 * r16;
     WriteIdx2<1024, double, double, double2>(out_b_jac, 2 * out_b_jac_num_alloc, global_thread_idx,
-                                             r8, r7);
-    r7 = r5 * r4;
-    r4 = r6 * r4;
+                                             r13, r5);
+    r5 = r7 * r16;
+    r13 = r8 * r16;
     WriteIdx2<1024, double, double, double2>(out_b_jac, 4 * out_b_jac_num_alloc, global_thread_idx,
-                                             r7, r4);
-    r4 = fma(r12, r2, r13 * r3);
-    r7 = fma(r9, r2, r10 * r3);
-    WriteSum2<double, double>((double*)inout_shared, r4, r7);
+                                             r5, r13);
+    r3 = fma(r3, r16, r1);
+    r1 = fma(r10, r12, r6 * r8);
+    r1 = fma(r9, r15, r1);
+    r3 = fma(r16, r1, r3);
+    r2 = fma(r2, r16, r0);
+    r10 = fma(r10, r11, r6 * r7);
+    r10 = fma(r9, r14, r10);
+    r2 = fma(r16, r10, r2);
+    r10 = fma(r14, r2, r15 * r3);
+    r16 = fma(r11, r2, r12 * r3);
+    WriteSum2<double, double>((double*)inout_shared, r10, r16);
   };
   FlushSumShared<2, double>(out_b_njtr, 0 * out_b_njtr_num_alloc, b_indices_loc,
                             (double*)inout_shared);
   if (global_thread_idx < problem_size) {
-    r2 = fma(r5, r2, r6 * r3);
+    r2 = fma(r7, r2, r8 * r3);
     WriteSum1<double, double>((double*)inout_shared, r2);
   };
   FlushSumShared<1, double>(out_b_njtr, 2 * out_b_njtr_num_alloc, b_indices_loc,
                             (double*)inout_shared);
   if (global_thread_idx < problem_size) {
-    r2 = fma(r12, r12, r13 * r13);
-    r3 = fma(r9, r9, r10 * r10);
+    r2 = fma(r14, r14, r15 * r15);
+    r3 = fma(r11, r11, r12 * r12);
     WriteSum2<double, double>((double*)inout_shared, r2, r3);
   };
   FlushSumShared<2, double>(out_b_precond_diag, 0 * out_b_precond_diag_num_alloc, b_indices_loc,
                             (double*)inout_shared);
   if (global_thread_idx < problem_size) {
-    r3 = fma(r5, r5, r6 * r6);
+    r3 = fma(r7, r7, r8 * r8);
     WriteSum1<double, double>((double*)inout_shared, r3);
   };
   FlushSumShared<1, double>(out_b_precond_diag, 2 * out_b_precond_diag_num_alloc, b_indices_loc,
                             (double*)inout_shared);
   if (global_thread_idx < problem_size) {
-    r3 = fma(r13, r10, r12 * r9);
-    r13 = fma(r13, r6, r12 * r5);
-    WriteSum2<double, double>((double*)inout_shared, r3, r13);
+    r3 = fma(r15, r12, r14 * r11);
+    r15 = fma(r15, r8, r14 * r7);
+    WriteSum2<double, double>((double*)inout_shared, r3, r15);
   };
   FlushSumShared<2, double>(out_b_precond_tril, 0 * out_b_precond_tril_num_alloc, b_indices_loc,
                             (double*)inout_shared);
   if (global_thread_idx < problem_size) {
-    r6 = fma(r10, r6, r9 * r5);
-    WriteSum1<double, double>((double*)inout_shared, r6);
+    r8 = fma(r12, r8, r11 * r7);
+    WriteSum1<double, double>((double*)inout_shared, r8);
   };
   FlushSumShared<1, double>(out_b_precond_tril, 2 * out_b_precond_tril_num_alloc, b_indices_loc,
                             (double*)inout_shared);

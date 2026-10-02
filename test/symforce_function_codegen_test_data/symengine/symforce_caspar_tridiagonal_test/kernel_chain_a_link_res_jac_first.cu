@@ -29,7 +29,7 @@ __global__ void __launch_bounds__(1024, 1) ChainALinkResJacFirstKernel(
   __shared__ double out_rTr_local[1];
 
   double r0 = 0, r1 = 0, r2 = 0, r3 = 0, r4 = 0, r5 = 0, r6 = 0, r7 = 0, r8 = 0, r9 = 0, r10 = 0,
-         r11 = 0, r12 = 0, r13 = 0, r14 = 0;
+         r11 = 0, r12 = 0, r13 = 0, r14 = 0, r15 = 0, r16 = 0;
 
   if (global_thread_idx < problem_size) {
     ReadIdx2<1024, double, double, double2>(offset, 0 * offset_num_alloc, global_thread_idx, r0,
@@ -42,52 +42,59 @@ __global__ void __launch_bounds__(1024, 1) ChainALinkResJacFirstKernel(
                                                  global_thread_idx, threadIdx.x == 1023,
                                                  global_thread_idx <= problem_size, r5, r6, r7, r8);
   if (global_thread_idx < problem_size) {
-    r5 = fma(r5, r2, r7);
-    r0 = fma(r3, r5, r0 * r2);
-    ReadIdx2<1024, double, double, double2>(weight, 2 * weight_num_alloc, global_thread_idx, r7,
-                                            r9);
-    r6 = fma(r6, r2, r8);
-    r0 = fma(r7, r6, r0);
-    r5 = fma(r4, r5, r1 * r2);
-    r5 = fma(r9, r6, r5);
-    WriteIdx2<1024, double, double, double2>(out_res, 0 * out_res_num_alloc, global_thread_idx, r0,
-                                             r5);
-    r6 = fma(r0, r0, r5 * r5);
+    r9 = fma(r5, r2, r7);
+    r10 = fma(r3, r9, r0 * r2);
+    ReadIdx2<1024, double, double, double2>(weight, 2 * weight_num_alloc, global_thread_idx, r11,
+                                            r12);
+    r13 = fma(r6, r2, r8);
+    r10 = fma(r11, r13, r10);
+    r9 = fma(r4, r9, r1 * r2);
+    r9 = fma(r12, r13, r9);
+    WriteIdx2<1024, double, double, double2>(out_res, 0 * out_res_num_alloc, global_thread_idx, r10,
+                                             r9);
+    r10 = fma(r10, r10, r9 * r9);
   };
-  SumStore<double>(out_rTr_local, (double*)inout_shared, 0, global_thread_idx < problem_size, r6);
+  SumStore<double>(out_rTr_local, (double*)inout_shared, 0, global_thread_idx < problem_size, r10);
   if (global_thread_idx < problem_size) {
-    r6 = r4 * r2;
-    r1 = r3 * r3;
-    r8 = fma(r2, r1, r4 * r6);
-    r10 = r3 * r7;
-    r10 = fma(r9, r6, r2 * r10);
+    r10 = -1.00000000000000000e+00;
+    r9 = r4 * r10;
+    r13 = r3 * r3;
+    r2 = fma(r10, r13, r4 * r9);
+    r14 = r3 * r11;
+    r14 = fma(r12, r9, r10 * r14);
     WriteIdx2<1024, double, double, double2>(out_a_tridig_U, 0 * out_a_tridig_U_num_alloc,
-                                             global_thread_idx, r8, r10);
-    r8 = r9 * r9;
-    r11 = r7 * r7;
-    r12 = fma(r2, r11, r2 * r8);
+                                             global_thread_idx, r2, r14);
+    r2 = r12 * r12;
+    r15 = r11 * r11;
+    r16 = fma(r10, r15, r10 * r2);
     WriteIdx2<1024, double, double, double2>(out_a_tridig_U, 2 * out_a_tridig_U_num_alloc,
-                                             global_thread_idx, r10, r12);
-    r12 = fma(r3, r0, r4 * r5);
-    r10 = fma(r7, r0, r9 * r5);
-    r13 = r9 * r2;
-    r14 = r7 * r2;
-    r14 = fma(r0, r14, r5 * r13);
-    r13 = r3 * r2;
-    r6 = fma(r5, r6, r0 * r13);
+                                             global_thread_idx, r14, r16);
+    r5 = fma(r5, r10, r7);
+    r1 = fma(r4, r5, r1 * r10);
+    r6 = fma(r6, r10, r8);
+    r1 = fma(r12, r6, r1);
+    r5 = fma(r3, r5, r0 * r10);
+    r5 = fma(r11, r6, r5);
+    r6 = fma(r3, r5, r4 * r1);
+    r0 = fma(r11, r5, r12 * r1);
+    r8 = r12 * r10;
+    r7 = r11 * r10;
+    r7 = fma(r5, r7, r1 * r8);
+    r8 = r3 * r10;
+    r9 = fma(r1, r9, r5 * r8);
   };
   ShuffleAndWrite2<true, 1024, double, double, double2>((double*)inout_shared, out_a_njtr,
                                                         0 * out_a_njtr_num_alloc, global_thread_idx,
-                                                        problem_size, r12, r10, r6, r14);
+                                                        problem_size, r6, r0, r9, r7);
   if (global_thread_idx < problem_size) {
-    r1 = fma(r4, r4, r1);
-    r11 = r8 + r11;
+    r13 = fma(r4, r4, r13);
+    r15 = r2 + r15;
   };
   ShuffleAndWrite2<true, 1024, double, double, double2>(
       (double*)inout_shared, out_a_precond_diag, 0 * out_a_precond_diag_num_alloc,
-      global_thread_idx, problem_size, r1, r11, r1, r11);
+      global_thread_idx, problem_size, r13, r15, r13, r15);
   if (global_thread_idx < problem_size) {
-    r4 = fma(r4, r9, r3 * r7);
+    r4 = fma(r4, r12, r3 * r11);
   };
   ShuffleAndWrite1<true, 1024, double, double, double>((double*)inout_shared, out_a_precond_tril,
                                                        0 * out_a_precond_tril_num_alloc,
