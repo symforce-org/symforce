@@ -66,7 +66,10 @@ class ScalarNoiseModel(NoiseModel):
         return unwhitened_residual.applyfunc(self.whiten_scalar)
 
     def whiten_norm(
-        self, residual: sf.Matrix.MatrixT, epsilon: sf.Scalar = sf.epsilon()
+        self,
+        residual: sf.Matrix.MatrixT,
+        epsilon: sf.Scalar = sf.epsilon(),
+        bounded_away_from_zero: bool = True,
     ) -> sf.Matrix.MatrixT:
         """
         Whiten the norm of the residual vector.
@@ -80,10 +83,10 @@ class ScalarNoiseModel(NoiseModel):
         norm = residual.norm(epsilon)
 
         # Because `norm` is sqrt(epsilon) at 0, we tell `whiten_scalar` the function is bounded
-        # away from zero, allowing for the function to ignore epsilons used to avoid singularities
+        # away from zero by default, allowing for the function to ignore epsilons used to avoid singularities
         # at x = 0 if they exist, reducing unneeded ops. The result is also proportional to
         # sqrt(epsilon), so the division is safe
-        whitened_norm = self.whiten_scalar(norm, bounded_away_from_zero=True)
+        whitened_norm = self.whiten_scalar(norm, bounded_away_from_zero=bounded_away_from_zero)
 
         scale_factor = whitened_norm / norm
         return scale_factor * residual
