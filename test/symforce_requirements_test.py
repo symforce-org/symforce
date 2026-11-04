@@ -82,7 +82,9 @@ class SymforceRequirementsTest(TestCase):
                     python_util.find_uv_bin(),
                     "pip",
                     "compile",
-                    "--all-extras",
+                    # The docs dependencies are not pinned for Python 3.10, since some of them have
+                    # dropped support for it
+                    *(["--extra=dev", "--extra=setup"] if version == 10 else ["--all-extras"]),
                     f"--output-file={output_requirements_file}",
                     f"--python-version=3.{version}",
                     "pyproject.toml",

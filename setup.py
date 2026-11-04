@@ -422,8 +422,7 @@ if __name__ == "__main__":
         extras_require={
             "docs": maybe_rewrite_local_dependencies(docs_requirements),
             "dev": maybe_rewrite_local_dependencies(
-                docs_requirements
-                + [
+                [
                     "argh",
                     "coverage",
                     "jinja2~=3.0",

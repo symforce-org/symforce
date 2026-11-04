@@ -7,6 +7,7 @@ import asyncio
 import os
 import subprocess
 import sys
+import unittest
 from pathlib import Path
 
 from symforce import logger
@@ -23,6 +24,9 @@ class SymforceDocsTest(TestCase):
     Make sure docs can build, as a merge guard.
     """
 
+    @unittest.skipIf(
+        sys.version_info < (3, 11), "The docs dependencies are not pinned for Python 3.10"
+    )
     @requires_source_build
     @symengine_only
     def test_make_docs(self) -> None:

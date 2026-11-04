@@ -85,11 +85,13 @@ module = "lcmtypes"
 follow_imports = "silent"
 
 # matplotlib has some overly restrictive / wrong annotations, on animation.FuncAnimation.  It also
-# requires annotating Axes3d to get proper typing
+# requires annotating Axes3d to get proper typing.  It is also a docs dependency, so it is not
+# installed by the pinned Python 3.10 requirements.
 [[tool.mypy.overrides]]
 module = "matplotlib.*"
 follow_imports = "skip"
 follow_imports_for_stubs = true
+ignore_missing_imports = true
 
 # Per https://github.com/sympy/sympy/pull/26158, sympy removed their py.typed marker, so we have to
 # tell mypy to typecheck it anyway
