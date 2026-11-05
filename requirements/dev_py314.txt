@@ -244,7 +244,7 @@ ruff==0.9.10
     # via symforce (pyproject.toml)
 scipy==1.17.0
     # via symforce (pyproject.toml)
-setuptools==83.0.0
+setuptools==84.2.1
     # via
     #   symforce (pyproject.toml)
     #   setuptools-scm
