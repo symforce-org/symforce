@@ -36,10 +36,48 @@
                 number[][]
             {% endif %}
         {% endif %}
+    {%- elif issubclass(T, Values) -%}
+        {%- if output -%}
+            { {%- for key, value in T_or_value.items() %} {{ key }}: {{ format_typename(value, key, true) }};{% endfor %} }
+        {%- else -%}
+            {#- Struct inputs are accessed by field name; their TypeScript types are not generated -#}
+            any
+        {%- endif -%}
+    {%- elif is_sequence(T_or_value) and output -%}
+        {{ format_typename(T_or_value[0], name, true) }}[]
     {%- else -%}
         {{ raise("Unsupported type {} for value {}".format(T, name)) }}
     {%- endif -%}
 {% endmacro -%}
+
+{# ------------------------------------------------------------------------- #}
+
+{# Name of the type alias emitted for a struct output
+ #
+ # Args:
+ #     spec (Codegen):
+ #     name (str): Name of the output
+ #}
+{%- macro struct_typename(spec, name) -%}
+    {{ python_util.snakecase_to_camelcase(spec.name ~ "_" ~ name) }}
+{%- endmacro -%}
+
+{# ------------------------------------------------------------------------- #}
+
+{# Format the type of an output, using the emitted type alias for structs
+ #
+ # Args:
+ #     spec (Codegen):
+ #     name (str): Name of the output
+ #     T_or_value (type or Element):
+ #}
+{%- macro format_output_typename(spec, name, T_or_value) -%}
+    {%- if issubclass(typing_util.get_type(T_or_value), Values) -%}
+        {{ struct_typename(spec, name) }}
+    {%- else -%}
+        {{ format_typename(T_or_value, name, true) }}
+    {%- endif -%}
+{%- endmacro -%}
 
 {# ------------------------------------------------------------------------- #}
 
@@ -53,11 +91,11 @@
         void
     {%- elif spec.outputs.keys() | length == 1 -%}
         {%- set name, type = spec.outputs.items() | first -%}
-        {{ format_typename(type, name, true) }}
+        {{ format_output_typename(spec, name, type) }}
     {%- else -%}
 {
     {% for name, type in spec.outputs.items() %}
-  {{ name }}: {{ format_typename(type, name, true) }};
+  {{ name }}: {{ format_output_typename(spec, name, type) }};
     {% endfor %}
 }
     {%- endif -%}
@@ -132,7 +170,32 @@
 
 {# ------------------------------------------------------------------------- #}
 
-{# Emit code to define matrix types
+{# Collect Matrix leaves from Values, sequences, or a single element
+ #
+ # Args:
+ #     element: Values, sequence, Matrix, or scalar
+ #     matrix_types_to_generate (List): Accumulator of {"name", "type"} dicts
+ #}
+{% macro collect_matrix_types_from(element, matrix_types_to_generate) %}
+    {% if issubclass(typing_util.get_type(element), Values) %}
+        {% for leaf in element.values_recursive() %}
+            {{- collect_matrix_types_from(leaf, matrix_types_to_generate) -}}
+        {% endfor %}
+    {% elif is_sequence(element) %}
+        {% for item in element %}
+            {{- collect_matrix_types_from(item, matrix_types_to_generate) -}}
+        {% endfor %}
+    {% else %}
+        {% set T = typing_util.get_type(element) %}
+        {% if issubclass(T, Matrix) %}
+            {{- matrix_types_to_generate.append({"name": T.__name__, "type": T}) or "" -}}
+        {% endif %}
+    {% endif %}
+{% endmacro %}
+
+{# ------------------------------------------------------------------------- #}
+
+{# Emit code to define matrix types, including matrices nested in Values or lists
  #
  # Args:
  #     elements (List):
@@ -140,10 +203,7 @@
 {% macro print_matrix_types(elements) %}
 {% set matrix_types_to_generate = [] %}
 {% for element in elements %}
-    {% set T = typing_util.get_type(element) %}
-    {% if issubclass(T, Matrix) %}
-        {{ matrix_types_to_generate.append({"name": T.__name__, "type": T}) or ""}}
-    {% endif %}
+    {{- collect_matrix_types_from(element, matrix_types_to_generate) -}}
 {% endfor %}
 {% for matrix in matrix_types_to_generate | unique(attribute="name") | sort(attribute="name") %}
 type {{ format_typename(matrix.type, "", true) }} = [
@@ -167,6 +227,19 @@ type {{ format_typename(matrix.type, "", true) }} = [
     {%- endif -%}
 {%- endif -%}
 ];
+{% endfor %}
+{% endmacro %}
+
+{# ------------------------------------------------------------------------- #}
+
+{# Emit code to define a type alias for each struct output
+ #
+ # Args:
+ #     spec (Codegen):
+ #}
+{% macro print_struct_types(spec) %}
+{% for name, type in spec.outputs.items() if issubclass(typing_util.get_type(type), Values) %}
+type {{ struct_typename(spec, name) }} = {{ format_typename(type, name, true) }};
 {% endfor %}
 {% endmacro %}
 
@@ -209,10 +282,64 @@ export function {{ python_util.snakecase_to_lower_camelcase(spec.name) }}({{- in
             {% endfor %}
         {% endfor %}
     {% endif %}
+{% elif issubclass(T, Values) or is_sequence(type) %}
+    {% set ns = namespace(iter=0) %}
+    const _{{ name }}: {{ format_output_typename(spec, name, type) }} = {{ format_output_literal(type, terms, ns, "    ") }};
 {% elif is_symbolic(type) or T.__name__ == "float" %}
     const _{{ name }} = {{ terms[0][1] }};
+{% else %}
+    {{ raise("Unsupported output type {}".format(T)) }}
 {% endif %}
 {% endmacro %}
+
+{# ------------------------------------------------------------------------- #}
+
+{# Format an output value as a TypeScript literal, consuming its terms in storage order
+ #
+ # Args:
+ #     value (Element): Output value, possibly a Values or list nesting matrices and scalars
+ #     terms (List[Tuple[str]]): List of output terms for the enclosing output
+ #     ns (namespace): Holds `iter`, the index of the next unconsumed term
+ #     indent (str): Indentation of the line the literal starts on
+ #}
+{%- macro format_output_literal(value, terms, ns, indent) -%}
+    {%- set T = typing_util.get_type(value) -%}
+    {%- if issubclass(T, Values) -%}
+        {{- "{" -}}
+        {%- for key, sub_value in value.items() -%}
+            {{- "\n" ~ indent ~ "  " ~ key ~ ": " -}}
+            {{- format_output_literal(sub_value, terms, ns, indent + "  ") -}}
+            {{- "," -}}
+        {%- endfor -%}
+        {{- "\n" ~ indent ~ "}" -}}
+    {%- elif is_sequence(value) -%}
+        {{- "[" -}}
+        {%- for sub_value in value -%}
+            {{- "\n" ~ indent ~ "  " -}}
+            {{- format_output_literal(sub_value, terms, ns, indent + "  ") -}}
+            {{- "," -}}
+        {%- endfor -%}
+        {{- "\n" ~ indent ~ "]" -}}
+    {%- elif issubclass(T, Matrix) -%}
+        {%- set rows, cols = T.SHAPE -%}
+        {%- set start = ns.iter -%}
+        {%- set end = start + rows * cols -%}
+        {%- set ns.iter = end -%}
+        {%- if rows == 1 or cols == 1 -%}
+            [{{ terms[start:end] | map(attribute=1) | join(", ") }}]
+        {%- else -%}
+            {#- Terms are in column-major storage order, so row i is every rows-th term from i -#}
+            [{%- for i in range(rows) -%}
+                [{{ terms[start + i:end:rows] | map(attribute=1) | join(", ") }}]{% if not loop.last %}, {% endif %}
+            {%- endfor -%}]
+        {%- endif -%}
+    {%- elif is_symbolic(value) or T.__name__ == "float" -%}
+        {{- terms[ns.iter][1] -}}
+        {%- set ns.iter = ns.iter + 1 -%}
+    {%- else -%}
+        {{ raise("Unsupported output type {}".format(T)) }}
+    {%- endif -%}
+{%- endmacro -%}
 
 {# ------------------------------------------------------------------------- #}
 

@@ -5,7 +5,9 @@
 
 {%- import "../util/util.jinja" as util with context -%}
 
-{{ util.print_matrix_types(spec.inputs.values() | list + spec.outputs.values() | list) }}
+{#- Inputs are typed as plain arrays, so only outputs use the matrix types #}
+{{ util.print_matrix_types(spec.outputs.values()) }}
+{{ util.print_struct_types(spec) }}
 
 {% if spec.docstring %}
 {{ util.print_docstring(spec.docstring) }}
