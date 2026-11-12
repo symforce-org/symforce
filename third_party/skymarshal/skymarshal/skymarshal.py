@@ -1,4 +1,3 @@
-# mypy: allow-untyped-defs
 """
 Parse lcm defintion files and generate bindings in different languages.
 """
