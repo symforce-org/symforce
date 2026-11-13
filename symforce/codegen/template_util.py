@@ -36,6 +36,7 @@ class FileType(enum.Enum):
     TYPESCRIPT = enum.auto()
     TOML = enum.auto()
     RUST = enum.auto()
+    SLANG = enum.auto()
 
     @staticmethod
     def from_extension(extension: str) -> FileType:
@@ -43,6 +44,8 @@ class FileType(enum.Enum):
             return FileType.CPP
         elif extension in {"cu", "cuh"}:
             return FileType.CUDA
+        elif extension == "slang":
+            return FileType.SLANG
         elif extension == "py":
             return FileType.PYTHON
         elif extension == "pyi":
@@ -78,6 +81,7 @@ class FileType(enum.Enum):
             FileType.CUDA,
             FileType.LCM,
             FileType.RUST,
+            FileType.SLANG,
             FileType.TYPESCRIPT,
         }:
             return "//"
@@ -106,7 +110,7 @@ class FileType(enum.Enum):
         # place for auto-format logic, but I thought it was better centralized here than down below
         # hidden in a function. We might want to somehow pass the config through to render a
         # template so we can move things into the backend code. (tag=centralize-language-diffs)
-        if self in {FileType.CPP, FileType.CUDA}:
+        if self in {FileType.CPP, FileType.CUDA, FileType.SLANG}:
             return format_util.format_cpp(
                 file_contents, filename=str(CURRENT_DIR / format_filename)
             )
