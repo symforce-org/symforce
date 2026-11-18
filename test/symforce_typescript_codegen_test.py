@@ -12,6 +12,7 @@ import functools
 import symforce.symbolic as sf
 from symforce import path_util
 from symforce.codegen import Codegen
+from symforce.codegen import CodeGenerationException
 from symforce.codegen.backends.typescript.typescript_config import TypeScriptConfig
 from symforce.test_util import TestCase
 from symforce.test_util.backend_coverage_expressions import backend_test_function
@@ -85,6 +86,48 @@ class SymforceTypeScriptCodegenTest(TestCase):
             shared_types=dict(params="external.params_t", result="external.result_t"),
             skip_directory_nesting=True,
         )
+
+        # Generate a function with a struct input whose vectors are plain arrays, and with lists
+        # that can't be written as FixedArray
+        differing = [Values(first=sf.Symbol("first")), Values(second=sf.Symbol("second"))]
+        Codegen(
+            inputs=Values(params=Values(scale=scale, points=points, empty=[], differing=differing)),
+            outputs=Values(scaled_sum=scale * (points[0] + points[1])),
+            config=TypeScriptConfig(),
+            name="plain_struct_function",
+        ).generate_function(
+            output_dir,
+            shared_types=dict(params="external.plain_params_t"),
+            skip_directory_nesting=True,
+        )
+
+        # Functions whose TypeScript types wouldn't compile should fail to generate
+        long_list = [sf.Symbol(f"long{i}") for i in range(1000)]
+        for name, inputs, outputs, message in (
+            # Struct argument names that map to the same type alias
+            (
+                "colliding_struct_function",
+                Values(State=Values(scale=scale)),
+                Values(state=Values(doubled=2 * scale)),
+                "the same as struct argument State",
+            ),
+            # A struct argument whose type alias is the FixedArray helper's name
+            ("fixed", Values(array=Values(scale=scale)), Values(doubled=2 * scale), "helper"),
+            # An array too long for FixedArray
+            (
+                "long_array_function",
+                Values(params=Values(values=long_list)),
+                Values(first=long_list[0]),
+                "up to 999",
+            ),
+        ):
+            with self.subTest(name=name), self.assertRaisesRegex(CodeGenerationException, message):
+                Codegen(
+                    inputs=inputs, outputs=outputs, config=TypeScriptConfig(), name=name
+                ).generate_function(
+                    self.make_output_dir(f"symforce_typescript_codegen_test_{name}_"),
+                    skip_directory_nesting=True,
+                )
 
         # Generate a function whose sole output is a top-level list (not wrapped in Values)
         a = sf.V3.symbolic("a")

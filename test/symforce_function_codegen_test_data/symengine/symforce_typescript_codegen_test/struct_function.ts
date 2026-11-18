@@ -7,7 +7,16 @@
 type Vector3 = [number, number, number];
 type Matrix33 = [[number, number, number], [number, number, number], [number, number, number]];
 
-type StructFunctionResult = {
+type FixedArray<T, N extends number, R extends readonly T[] = []> = R["length"] extends N
+  ? R
+  : FixedArray<T, N, readonly [...R, T]>;
+export type StructFunctionParams = {
+  scale: number;
+  offset: { data: FixedArray<number, 3> };
+  rotation: { data: FixedArray<number, 4> };
+  points: FixedArray<{ data: FixedArray<number, 3> }, 2>;
+};
+export type StructFunctionResult = {
   points: { point: Vector3; squared_norm: number }[];
   outer: Matrix33;
   mean_squared_norm: number;
@@ -22,7 +31,7 @@ type StructFunctionResult = {
  * Outputs:
  *     result: Values
  */
-export function structFunction(params: any): StructFunctionResult {
+export function structFunction(params: StructFunctionParams): StructFunctionResult {
   // Total ops: 92
 
   // Intermediate terms (28)
