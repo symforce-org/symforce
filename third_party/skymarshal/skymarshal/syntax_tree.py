@@ -146,6 +146,7 @@ NotationSpec = T.NamedTuple(
 NotationPropertyValue = T.Union[None, str, bool, int]
 
 INLINE_CAPACITY_NOTATION = "#inline_capacity"
+PROTO_ONLY_NOTATION = "#proto_only"
 
 
 class Notation(AstNode):
@@ -231,6 +232,8 @@ class Notation(AstNode):
                 ),
             ],
         ),
+        # A member that is a field of the generated protobuf message and not of the LCM type.
+        "#proto_only": NotationSpec(allowed={"member"}, properties=[]),
     }
 
     # If allow_unknown_notations is true, then any notation that doesn't match a NOTATION_SPECS
@@ -528,8 +531,18 @@ class Struct(AstNode):
             if isinstance(group, ReservedFieldGroup)
             for field_id in group.field_ids
         ]
-        self.members: T.List[Member] = [
+        declared_members = [
             member for member in members if not isinstance(member, ReservedFieldGroup)
+        ]
+        self.proto_only_members: T.List[Member] = [
+            member
+            for member in declared_members
+            if member.get_notation(PROTO_ONLY_NOTATION) is not None
+        ]
+        self.members: T.List[Member] = [
+            member
+            for member in declared_members
+            if member.get_notation(PROTO_ONLY_NOTATION) is None
         ]
         self.member_map: T.Dict[str, Member] = {member.name: member for member in self.members}
         self.type_ref = TypeRef(name)
@@ -550,7 +563,9 @@ class Struct(AstNode):
         # Members may render onto several lines (a member with notations), so indent line-by-line.
         children = "\n".join(
             "\n".join("  " + line for line in repr(member).splitlines())
-            for member in reserved + T.cast(T.List[AstNode], self.members)
+            for member in reserved
+            + T.cast(T.List[AstNode], self.members)
+            + T.cast(T.List[AstNode], self.proto_only_members)
         )
         return f"{notations}struct {self.name} {{\n{children}\n}};"
 
@@ -570,7 +585,7 @@ class Struct(AstNode):
 
     def add_package_name(self, package_name: str) -> None:
         self.type_ref.add_package_name(package_name)
-        for member in self.members:
+        for member in self.members + self.proto_only_members:
             member.add_package_name(package_name)
 
     def inline_capacity_check(self, member: Member) -> None:
@@ -623,14 +638,14 @@ class Struct(AstNode):
             )
 
     def reference_check(self) -> None:
-        for member in self.members:
+        for member in self.members + self.proto_only_members:
             member.reference_check(self)
 
         disallowed_notations = [x.name for x in self.notations if not x.allowed_on_struct()]
         if disallowed_notations:
             raise ValueError(f"Invalid notations {disallowed_notations} on a struct ({self.name})")
 
-        for member in self.members:
+        for member in self.members + self.proto_only_members:
             disallowed_notations = [x.name for x in member.notations if not x.allowed_on_member()]
             if disallowed_notations:
                 raise ValueError(
@@ -641,6 +656,15 @@ class Struct(AstNode):
             self.inline_capacity_check(member)
 
         has_protobuf_notation = bool(self.get_notation("#protobuf"))
+
+        for member in self.proto_only_members:
+            where = f"{self.name}.{member.name}"
+            if not has_protobuf_notation:
+                raise ValueError(f"{PROTO_ONLY_NOTATION} on {where} needs #protobuf on {self.name}")
+            if isinstance(member, ConstMember):
+                raise TypeError(f"{PROTO_ONLY_NOTATION} on {where} is not valid on a constant")
+            if member.name in self.member_map:
+                raise KeyError(f"member {where} is declared more than once")
 
         # NOTE(jeff): Validate field IDs even if the struct isn't protobuf
         # TODO(jeff): add a #no-protobuf notation to disable these checks and activate other checks
@@ -669,7 +693,7 @@ class Struct(AstNode):
                     )
                 dimension_members.add(dim_member.name)
 
-        for member in self.members:
+        for member in self.members + self.proto_only_members:
             if isinstance(member, ConstMember):
                 continue
             if member.name in dimension_members:
@@ -1068,7 +1092,9 @@ class ArrayDim(AstNode):
             return  # case 2
 
         # Check that the non-static member appears before the array
-        if struct.members.index(size_member) >= struct.members.index(member):
+        if member.get_notation(PROTO_ONLY_NOTATION) is None and struct.members.index(
+            size_member
+        ) >= struct.members.index(member):
             raise ValueError(f"ArrayDim {member_name} must appear before the array {member.name}")
 
         # This references a variable in the message whose value is not known statically.
