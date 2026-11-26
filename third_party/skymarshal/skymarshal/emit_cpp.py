@@ -267,7 +267,13 @@ class CppStruct(StructBuilder, CppBase):
             for comment in member.comments:
                 code(2, "// %s", comment)
             declaration = declare_member(member)
-            code(2, declaration + ";\n")
+            needs_default_init = member.type_ref.is_non_string_primitive_type() and (
+                not isinstance(member, ArrayMember)
+                or member.get_inline_capacity() is not None
+                or member.is_constant_size()
+            )
+            initializer = "{}" if needs_default_init else ""
+            code(2, declaration + initializer + ";\n")
         return code.getvalue().rstrip()
 
     def define_constants(self):

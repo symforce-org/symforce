@@ -24,7 +24,7 @@ namespace codegen_python_test
 class constants_t
 {
     public:
-        double epsilon;
+        double epsilon{};
 
     public:
         constants_t() = default;

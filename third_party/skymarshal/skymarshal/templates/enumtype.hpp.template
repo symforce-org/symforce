@@ -30,7 +30,7 @@ class {{enumtype.name}}
         };
 
     public:
-        option_t value;
+        option_t value{};
 
     public:
         {{enumtype.name}}() = default;

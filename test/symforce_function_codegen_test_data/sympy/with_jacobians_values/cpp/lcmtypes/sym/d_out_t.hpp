@@ -24,9 +24,9 @@ namespace sym
 class d_out_t
 {
     public:
-        double x;
+        double x{};
 
-        double y;
+        double y{};
 
     public:
         d_out_t() = default;

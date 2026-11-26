@@ -24,7 +24,7 @@ namespace codegen_multi_function_test
 class inputs_constants_t
 {
     public:
-        double epsilon;
+        double epsilon{};
 
     public:
         inputs_constants_t() = default;

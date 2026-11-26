@@ -24,7 +24,7 @@ namespace codegen_multi_function_test
 class outputs_2_t
 {
     public:
-        double foo;
+        double foo{};
 
     public:
         outputs_2_t() = default;
