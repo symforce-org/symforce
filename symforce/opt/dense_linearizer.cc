@@ -49,6 +49,15 @@ const std::unordered_map<key_t, index_entry_t>& DenseLinearizer<ScalarType>::Sta
   return state_index_;
 }
 
+template <typename ScalarType>
+std::pair<int32_t, int32_t> DenseLinearizer<ScalarType>::FactorResidualOffsetAndDim(
+    const size_t factor_index) const {
+  SYM_ASSERT(IsInitialized());
+  SYM_ASSERT_LT(factor_index, factors_->size());
+  const int32_t offset = factor_residual_offsets_[factor_index];
+  return {offset, factor_residual_offsets_[factor_index + 1] - offset};
+}
+
 template <typename Scalar>
 using LinearizedDenseFactor = typename DenseLinearizer<Scalar>::LinearizedDenseFactor;
 
@@ -216,6 +225,7 @@ void DenseLinearizer<Scalar>::InitialLinearization(const Values<Scalar>& values,
 
     // Add contributions of residual and jacobian to temporary vectors because we don't yet know
     // their total size.
+    factor_residual_offsets_.push_back(static_cast<int32_t>(combined_residual.size()));
     combined_residual.insert(
         combined_residual.cend(), factor_linearization.residual.data(),
         factor_linearization.residual.data() + factor_linearization.residual.size());
@@ -227,6 +237,8 @@ void DenseLinearizer<Scalar>::InitialLinearization(const Values<Scalar>& values,
     CopyRhsFactorToCombined(factor_linearization, key_offsets, linearization /* mut */);
     CopyHessianFactorToCombined(factor_linearization, key_offsets, linearization /* mut */);
   }
+  factor_residual_offsets_.push_back(static_cast<int32_t>(combined_residual.size()));
+
   // Now that we know the full problem size, we can construct the residual and jacobian
   linearization.residual =
       Eigen::Map<VectorX<Scalar>>(combined_residual.data(), combined_residual.size());

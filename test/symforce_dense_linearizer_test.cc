@@ -163,3 +163,58 @@ TEST_CASE("Jacobian is not allocated if include_jacobians is false", "[dense-lin
   CHECK(linearization.jacobian.size() == 0);
   CHECK(linearizer.IsInitialized());
 }
+
+template <int Rows>
+sym::Factord LinearFactor(const Eigen::Matrix<double, Rows, 2>& J,
+                          const std::vector<sym::Key>& keys) {
+  return sym::Factord::Jacobian(
+      [J](const double a, const double b, Eigen::Matrix<double, Rows, 1>* const res,
+          Eigen::Matrix<double, Rows, 2>* const jac) {
+        if (res != nullptr) {
+          *res = J * Eigen::Vector2d(a, b);
+        }
+        if (jac != nullptr) {
+          *jac = J;
+        }
+      },
+      keys);
+}
+
+TEST_CASE("FactorResidualOffsetAndDim gives the residual block of each factor",
+          "[dense-linearizer]") {
+  using M32 = Eigen::Matrix<double, 3, 2>;
+  using M12 = Eigen::Matrix<double, 1, 2>;
+  using M22 = Eigen::Matrix<double, 2, 2>;
+
+  std::mt19937 gen(4243);
+  const std::vector<sym::Factord> factors = {
+      LinearFactor<3>(sym::StorageOps<M32>::Random(gen), {'x', 'y'}),
+      LinearFactor<1>(sym::StorageOps<M12>::Random(gen), {'y', 'z'}),
+      LinearFactor<2>(sym::StorageOps<M22>::Random(gen), {'z', 'x'})};
+
+  sym::Valuesd values;
+  values.Set<double>('x', 2);
+  values.Set<double>('y', 3);
+  values.Set<double>('z', 5);
+
+  sym::DenseLinearizer<double> linearizer("residual_offsets", factors, {'x', 'y', 'z'});
+  sym::DenseLinearization<double> linearization;
+
+  // The first linearization and later relinearizations fill the residual differently
+  for (int i = 0; i < 2; ++i) {
+    linearizer.Relinearize(values, linearization);
+
+    int32_t expected_offset = 0;
+    for (size_t factor_index = 0; factor_index < factors.size(); ++factor_index) {
+      const auto [offset, dim] = linearizer.FactorResidualOffsetAndDim(factor_index);
+      Eigen::VectorXd factor_residual;
+      factors[factor_index].Linearize(values, &factor_residual);
+
+      CHECK(offset == expected_offset);
+      CHECK(dim == factor_residual.size());
+      CHECK(linearization.residual.segment(offset, dim) == factor_residual);
+      expected_offset += dim;
+    }
+    CHECK(expected_offset == linearization.residual.size());
+  }
+}
