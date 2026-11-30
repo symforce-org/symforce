@@ -141,6 +141,15 @@ const std::unordered_map<key_t, index_entry_t>& Linearizer<ScalarType>::StateInd
   return state_index_;
 }
 
+template <typename ScalarType>
+std::pair<int32_t, int32_t> Linearizer<ScalarType>::FactorResidualOffsetAndDim(
+    const size_t factor_index) const {
+  SYM_ASSERT(IsInitialized());
+  SYM_ASSERT_LT(factor_index, factors_->size());
+  const int32_t offset = factor_residual_offsets_[factor_index];
+  return {offset, factor_residual_offsets_[factor_index + 1] - offset};
+}
+
 // ----------------------------------------------------------------------------
 // Private Methods
 // ----------------------------------------------------------------------------
@@ -190,7 +199,9 @@ void Linearizer<ScalarType>::BuildInitialLinearization(const Values<Scalar>& val
   LinearizedDenseFactor linearized_dense_factor{};
   size_t sparse_idx{0};
   factor_indices_.reserve(factors_->size());
+  factor_residual_offsets_.reserve(factors_->size() + 1);
   for (const auto& factor : *factors_) {
+    factor_residual_offsets_.push_back(combined_residual_offset);
     factor_indices_.push_back(values.CreateIndex(factor.AllKeys()).entries);
 
     for (const auto& key : factor.OptimizedKeys()) {
@@ -284,6 +295,7 @@ void Linearizer<ScalarType>::BuildInitialLinearization(const Values<Scalar>& val
   }
 
   SYM_ASSERT(static_cast<int32_t>(residual.size()) == combined_residual_offset);
+  factor_residual_offsets_.push_back(combined_residual_offset);
 
   // Allocate storage of the rest of the combined linearization
   const int32_t M = combined_residual_offset;
