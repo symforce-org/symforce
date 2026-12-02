@@ -70,7 +70,7 @@ class Matrix(Storage):
     # this class variable as a strong internal consistency check.
     SHAPE = (-1, -1)
 
-    def __new__(cls, *args: _T.Any, **kwargs: _T.Any) -> Matrix:  # noqa: PLR0912, PLR0915
+    def __new__(cls: _T.Type[MatrixT], *args: _T.Any, **kwargs: _T.Any) -> MatrixT:  # noqa: PLR0912, PLR0915
         """
         Beast of a method for creating a Matrix. Handles a variety of construction use cases
         and *always* returns a fixed size child class of Matrix rather than Matrix itself. The
@@ -181,7 +181,7 @@ class Matrix(Storage):
         # Set the underlying sympy array
         instance.mat = sf.sympy.Matrix(rows, cols, flat_list, **kwargs)
 
-        return instance
+        return _T.cast(Matrix.MatrixT, instance)
 
     def __init__(self, *args: _T.Any, **kwargs: _T.Any) -> None:
         if _T.TYPE_CHECKING:
