@@ -41,8 +41,8 @@ void ChainALinkJtjnjtrDirect(double* const a_njtr, unsigned int a_njtr_num_alloc
   ChainALinkJtjnjtrDirectKernel<<<n_blocks, 1024, 16400>>>(
       a_njtr, a_njtr_num_alloc, a_jac_first, a_jac_first_num_alloc, a_jac_second,
       a_jac_second_num_alloc, out_a_njtr, out_a_njtr_num_alloc, problem_size);
-  // A launch that fails (e.g. from exceeding shared memory or register limits)
-  // otherwise leaves its outputs untouched without any error.
+  // A launch that fails (e.g. from exceeding shared memory or register limits) otherwise leaves its
+  // outputs untouched without any error.
   const cudaError_t launch_error = cudaGetLastError();
   if (launch_error != cudaSuccess) {
     throw std::runtime_error(std::string("ChainALinkJtjnjtrDirectKernel launch failed: ") +

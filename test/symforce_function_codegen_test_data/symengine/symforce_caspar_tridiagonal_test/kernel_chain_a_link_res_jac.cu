@@ -22,9 +22,8 @@ __global__ void __launch_bounds__(1024, 1) ChainALinkResJacKernel(
     unsigned int out_a_precond_diag_num_alloc, double* const out_a_precond_tril,
     unsigned int out_a_precond_tril_num_alloc, size_t problem_size) {
   const int global_thread_idx = blockIdx.x * blockDim.x + threadIdx.x;
-  // Scratch data, then the shared indices of each shared accessor; dynamic, so
-  // that it may exceed the 48 KB static shared memory limit (see the launch
-  // below).
+  // Scratch data, then the shared indices of each shared accessor; dynamic, so that it may exceed
+  // the 48 KB static shared memory limit (see the launch below).
   extern __shared__ __align__(16) uint8_t inout_shared[];
 
   double r0 = 0, r1 = 0, r2 = 0, r3 = 0, r4 = 0, r5 = 0, r6 = 0, r7 = 0, r8 = 0, r9 = 0, r10 = 0,
@@ -113,8 +112,8 @@ void ChainALinkResJac(double* const a, unsigned int a_num_alloc, double* weight,
       out_res_num_alloc, out_a_tridig_U, out_a_tridig_U_num_alloc, out_a_njtr, out_a_njtr_num_alloc,
       out_a_precond_diag, out_a_precond_diag_num_alloc, out_a_precond_tril,
       out_a_precond_tril_num_alloc, problem_size);
-  // A launch that fails (e.g. from exceeding shared memory or register limits)
-  // otherwise leaves its outputs untouched without any error.
+  // A launch that fails (e.g. from exceeding shared memory or register limits) otherwise leaves its
+  // outputs untouched without any error.
   const cudaError_t launch_error = cudaGetLastError();
   if (launch_error != cudaSuccess) {
     throw std::runtime_error(std::string("ChainALinkResJacKernel launch failed: ") +

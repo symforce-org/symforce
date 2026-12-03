@@ -543,8 +543,8 @@ void GraphSolver::DoNormalize() {
   double* z;
   z = pcg_iter_ == 0 ? nodes__ChainA__p_ : nodes__ChainA__z_;
   if (ChainA_num_ < 2) {
-    // Without a second node there are no off-diagonal blocks, and the cyclic
-    // reduction would write a second node's solution.
+    // Without a second node there are no off-diagonal blocks, and the cyclic reduction would
+    // write a second node's solution.
     ChainANormalize(nodes__ChainA__precond_diag_, ChainA_num_, nodes__ChainA__precond_tril_,
                     ChainA_num_, nodes__ChainA__r_k_, ChainA_num_, solver__current_diag_, z,
                     ChainA_num_, ChainA_num_);
@@ -585,8 +585,8 @@ void GraphSolver::DoNormalize() {
   }
   z = pcg_iter_ == 0 ? nodes__ChainB__p_ : nodes__ChainB__z_;
   if (ChainB_num_ < 2) {
-    // Without a second node there are no off-diagonal blocks, and the cyclic
-    // reduction would write a second node's solution.
+    // Without a second node there are no off-diagonal blocks, and the cyclic reduction would
+    // write a second node's solution.
     ChainBNormalize(nodes__ChainB__precond_diag_, ChainB_num_, nodes__ChainB__precond_tril_,
                     ChainB_num_, nodes__ChainB__r_k_, ChainB_num_, solver__current_diag_, z,
                     ChainB_num_, ChainB_num_);
@@ -923,9 +923,9 @@ void GraphSolver::SetChainAPriorNum(const size_t num) {
 void GraphSolver::SetChainAPriorAIndicesFromHost(const unsigned int* const indices, size_t num) {
   cudaSetDevice(device_id_);
   if (num != chain_a_prior_num_) {
-    throw std::runtime_error(std::to_string(num) +
-                             " != chain_a_prior_num_. Use Setchain_a_priorNum "
-                             "before setting indices.");
+    throw std::runtime_error(
+        std::to_string(num) +
+        " != chain_a_prior_num_. Use Setchain_a_priorNum before setting indices.");
   }
   cudaMemcpy((unsigned int*)marker__scratch_inout_, indices, num * sizeof(unsigned int),
              cudaMemcpyHostToDevice);
@@ -937,9 +937,9 @@ void GraphSolver::SetChainAPriorAIndicesFromDevice(const unsigned int* const ind
   cudaSetDevice(device_id_);
 
   if (num != chain_a_prior_num_) {
-    throw std::runtime_error(std::to_string(num) +
-                             " != chain_a_prior_num_. Use Setchain_a_priorNum "
-                             "before setting indices.");
+    throw std::runtime_error(
+        std::to_string(num) +
+        " != chain_a_prior_num_. Use Setchain_a_priorNum before setting indices.");
   }
 
   size_t tmp_size = SortIndicesGetTmpNbytes(num);
@@ -1025,9 +1025,9 @@ void GraphSolver::SetChainBPriorNum(const size_t num) {
 void GraphSolver::SetChainBPriorBIndicesFromHost(const unsigned int* const indices, size_t num) {
   cudaSetDevice(device_id_);
   if (num != chain_b_prior_num_) {
-    throw std::runtime_error(std::to_string(num) +
-                             " != chain_b_prior_num_. Use Setchain_b_priorNum "
-                             "before setting indices.");
+    throw std::runtime_error(
+        std::to_string(num) +
+        " != chain_b_prior_num_. Use Setchain_b_priorNum before setting indices.");
   }
   cudaMemcpy((unsigned int*)marker__scratch_inout_, indices, num * sizeof(unsigned int),
              cudaMemcpyHostToDevice);
@@ -1039,9 +1039,9 @@ void GraphSolver::SetChainBPriorBIndicesFromDevice(const unsigned int* const ind
   cudaSetDevice(device_id_);
 
   if (num != chain_b_prior_num_) {
-    throw std::runtime_error(std::to_string(num) +
-                             " != chain_b_prior_num_. Use Setchain_b_priorNum "
-                             "before setting indices.");
+    throw std::runtime_error(
+        std::to_string(num) +
+        " != chain_b_prior_num_. Use Setchain_b_priorNum before setting indices.");
   }
 
   size_t tmp_size = SortIndicesGetTmpNbytes(num);
@@ -1081,9 +1081,9 @@ void GraphSolver::SetChainCouplingNum(const size_t num) {
 void GraphSolver::SetChainCouplingAIndicesFromHost(const unsigned int* const indices, size_t num) {
   cudaSetDevice(device_id_);
   if (num != chain_coupling_num_) {
-    throw std::runtime_error(std::to_string(num) +
-                             " != chain_coupling_num_. Use "
-                             "Setchain_couplingNum before setting indices.");
+    throw std::runtime_error(
+        std::to_string(num) +
+        " != chain_coupling_num_. Use Setchain_couplingNum before setting indices.");
   }
   cudaMemcpy((unsigned int*)marker__scratch_inout_, indices, num * sizeof(unsigned int),
              cudaMemcpyHostToDevice);
@@ -1096,9 +1096,9 @@ void GraphSolver::SetChainCouplingAIndicesFromDevice(const unsigned int* const i
   cudaSetDevice(device_id_);
 
   if (num != chain_coupling_num_) {
-    throw std::runtime_error(std::to_string(num) +
-                             " != chain_coupling_num_. Use "
-                             "Setchain_couplingNum before setting indices.");
+    throw std::runtime_error(
+        std::to_string(num) +
+        " != chain_coupling_num_. Use Setchain_couplingNum before setting indices.");
   }
 
   size_t tmp_size = SortIndicesGetTmpNbytes(num);
@@ -1112,9 +1112,9 @@ void GraphSolver::SetChainCouplingAIndicesFromDevice(const unsigned int* const i
 void GraphSolver::SetChainCouplingBIndicesFromHost(const unsigned int* const indices, size_t num) {
   cudaSetDevice(device_id_);
   if (num != chain_coupling_num_) {
-    throw std::runtime_error(std::to_string(num) +
-                             " != chain_coupling_num_. Use "
-                             "Setchain_couplingNum before setting indices.");
+    throw std::runtime_error(
+        std::to_string(num) +
+        " != chain_coupling_num_. Use Setchain_couplingNum before setting indices.");
   }
   cudaMemcpy((unsigned int*)marker__scratch_inout_, indices, num * sizeof(unsigned int),
              cudaMemcpyHostToDevice);
@@ -1127,9 +1127,9 @@ void GraphSolver::SetChainCouplingBIndicesFromDevice(const unsigned int* const i
   cudaSetDevice(device_id_);
 
   if (num != chain_coupling_num_) {
-    throw std::runtime_error(std::to_string(num) +
-                             " != chain_coupling_num_. Use "
-                             "Setchain_couplingNum before setting indices.");
+    throw std::runtime_error(
+        std::to_string(num) +
+        " != chain_coupling_num_. Use Setchain_couplingNum before setting indices.");
   }
 
   size_t tmp_size = SortIndicesGetTmpNbytes(num);

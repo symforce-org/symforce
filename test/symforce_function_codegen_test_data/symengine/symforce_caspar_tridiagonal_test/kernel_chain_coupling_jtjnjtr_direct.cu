@@ -21,9 +21,8 @@ __global__ void __launch_bounds__(1024, 1) ChainCouplingJtjnjtrDirectKernel(
     double* const out_a_njtr, unsigned int out_a_njtr_num_alloc, double* const out_b_njtr,
     unsigned int out_b_njtr_num_alloc, size_t problem_size) {
   const int global_thread_idx = blockIdx.x * blockDim.x + threadIdx.x;
-  // Scratch data, then the shared indices of each shared accessor; dynamic, so
-  // that it may exceed the 48 KB static shared memory limit (see the launch
-  // below).
+  // Scratch data, then the shared indices of each shared accessor; dynamic, so that it may exceed
+  // the 48 KB static shared memory limit (see the launch below).
   extern __shared__ __align__(16) uint8_t inout_shared[];
   constexpr unsigned int a_njtr_indices_shared_offset = 16384;
   constexpr unsigned int b_njtr_indices_shared_offset = 24576;
@@ -112,8 +111,8 @@ void ChainCouplingJtjnjtrDirect(double* a_njtr, unsigned int a_njtr_num_alloc,
       a_njtr, a_njtr_num_alloc, a_njtr_indices, a_jac, a_jac_num_alloc, b_njtr, b_njtr_num_alloc,
       b_njtr_indices, b_jac, b_jac_num_alloc, out_a_njtr, out_a_njtr_num_alloc, out_b_njtr,
       out_b_njtr_num_alloc, problem_size);
-  // A launch that fails (e.g. from exceeding shared memory or register limits)
-  // otherwise leaves its outputs untouched without any error.
+  // A launch that fails (e.g. from exceeding shared memory or register limits) otherwise leaves its
+  // outputs untouched without any error.
   const cudaError_t launch_error = cudaGetLastError();
   if (launch_error != cudaSuccess) {
     throw std::runtime_error(std::string("ChainCouplingJtjnjtrDirectKernel launch failed: ") +

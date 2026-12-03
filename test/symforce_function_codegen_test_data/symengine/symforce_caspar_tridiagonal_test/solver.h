@@ -74,8 +74,8 @@ class GraphSolver {
   /**
    * Finish the indices.
    *
-   * This function has to be called after all indices are set and before the
-   * solve function is called.
+   * This function has to be called after all indices are set and before the solve function is
+   * called.
    */
   void finish_indices();
 
@@ -99,16 +99,14 @@ class GraphSolver {
   void SetChainANodesFromStackedDevice(const double* const data, size_t offset, size_t num);
 
   /**
-   * Read the current value for the ChainA nodes into the stacked output host
-   * data.
+   * Read the current value for the ChainA nodes into the stacked output host data.
    *
    * The offset can be used to start reading from a specific index.
    */
   void GetChainANodesToStackedHost(double* const data, size_t offset, size_t num);
 
   /**
-   * Read the current value for the ChainA nodes into the stacked output device
-   * data.
+   * Read the current value for the ChainA nodes into the stacked output device data.
    *
    * The offset can be used to start reading from a specific index.
    */
@@ -117,9 +115,9 @@ class GraphSolver {
   /**
    * Set the current number of active nodes of type ChainA.
    *
-   * The value is set during initialization and this function is only needed if
-   * you want to change the problem between optimization runs. This is work in
-   * progress and can have performance impacts.
+   * The value is set during initialization and this function is only needed if you want to
+   * change the problem between optimization runs. This is work in progress and can have
+   * performance impacts.
    */
   void SetChainANum(size_t num);
 
@@ -138,16 +136,14 @@ class GraphSolver {
   void SetChainBNodesFromStackedDevice(const double* const data, size_t offset, size_t num);
 
   /**
-   * Read the current value for the ChainB nodes into the stacked output host
-   * data.
+   * Read the current value for the ChainB nodes into the stacked output host data.
    *
    * The offset can be used to start reading from a specific index.
    */
   void GetChainBNodesToStackedHost(double* const data, size_t offset, size_t num);
 
   /**
-   * Read the current value for the ChainB nodes into the stacked output device
-   * data.
+   * Read the current value for the ChainB nodes into the stacked output device data.
    *
    * The offset can be used to start reading from a specific index.
    */
@@ -156,23 +152,21 @@ class GraphSolver {
   /**
    * Set the current number of active nodes of type ChainB.
    *
-   * The value is set during initialization and this function is only needed if
-   * you want to change the problem between optimization runs. This is work in
-   * progress and can have performance impacts.
+   * The value is set during initialization and this function is only needed if you want to
+   * change the problem between optimization runs. This is work in progress and can have
+   * performance impacts.
    */
   void SetChainBNum(size_t num);
 
   /**
-   * Set the values for the weight consts ChainALink factor from stacked host
-   * data.
+   * Set the values for the weight consts ChainALink factor from stacked host data.
    *
    * The offset can be used to start writing from a specific index.
    */
   void SetChainALinkWeightDataFromStackedHost(const double* const data, size_t offset, size_t num);
 
   /**
-   * Set the values for the weight consts ChainALink factor from stacked device
-   * data.
+   * Set the values for the weight consts ChainALink factor from stacked device data.
    *
    * The offset can be used to start writing from a specific index.
    */
@@ -180,16 +174,14 @@ class GraphSolver {
                                                 size_t num);
 
   /**
-   * Set the values for the offset consts ChainALink factor from stacked host
-   * data.
+   * Set the values for the offset consts ChainALink factor from stacked host data.
    *
    * The offset can be used to start writing from a specific index.
    */
   void SetChainALinkOffsetDataFromStackedHost(const double* const data, size_t offset, size_t num);
 
   /**
-   * Set the values for the offset consts ChainALink factor from stacked device
-   * data.
+   * Set the values for the offset consts ChainALink factor from stacked device data.
    *
    * The offset can be used to start writing from a specific index.
    */
@@ -199,9 +191,9 @@ class GraphSolver {
   /**
    * Set the current number of ChainALink factors.
    *
-   * The value is set during initialization and this function is only needed if
-   * you want to change the problem between optimization runs. This is work in
-   * progress and can have performance impacts.
+   * The value is set during initialization and this function is only needed if you want to
+   * change the problem between optimization runs. This is work in progress and can have
+   * performance impacts.
    */
   void SetChainALinkNum(size_t num);
 
@@ -216,16 +208,14 @@ class GraphSolver {
   void SetChainAPriorAIndicesFromDevice(const unsigned int* const indices, size_t num);
 
   /**
-   * Set the values for the target consts ChainAPrior factor from stacked host
-   * data.
+   * Set the values for the target consts ChainAPrior factor from stacked host data.
    *
    * The offset can be used to start writing from a specific index.
    */
   void SetChainAPriorTargetDataFromStackedHost(const double* const data, size_t offset, size_t num);
 
   /**
-   * Set the values for the target consts ChainAPrior factor from stacked device
-   * data.
+   * Set the values for the target consts ChainAPrior factor from stacked device data.
    *
    * The offset can be used to start writing from a specific index.
    */
@@ -235,23 +225,21 @@ class GraphSolver {
   /**
    * Set the current number of ChainAPrior factors.
    *
-   * The value is set during initialization and this function is only needed if
-   * you want to change the problem between optimization runs. This is work in
-   * progress and can have performance impacts.
+   * The value is set during initialization and this function is only needed if you want to
+   * change the problem between optimization runs. This is work in progress and can have
+   * performance impacts.
    */
   void SetChainAPriorNum(size_t num);
 
   /**
-   * Set the values for the weight consts ChainBLink factor from stacked host
-   * data.
+   * Set the values for the weight consts ChainBLink factor from stacked host data.
    *
    * The offset can be used to start writing from a specific index.
    */
   void SetChainBLinkWeightDataFromStackedHost(const double* const data, size_t offset, size_t num);
 
   /**
-   * Set the values for the weight consts ChainBLink factor from stacked device
-   * data.
+   * Set the values for the weight consts ChainBLink factor from stacked device data.
    *
    * The offset can be used to start writing from a specific index.
    */
@@ -259,16 +247,14 @@ class GraphSolver {
                                                 size_t num);
 
   /**
-   * Set the values for the offset consts ChainBLink factor from stacked host
-   * data.
+   * Set the values for the offset consts ChainBLink factor from stacked host data.
    *
    * The offset can be used to start writing from a specific index.
    */
   void SetChainBLinkOffsetDataFromStackedHost(const double* const data, size_t offset, size_t num);
 
   /**
-   * Set the values for the offset consts ChainBLink factor from stacked device
-   * data.
+   * Set the values for the offset consts ChainBLink factor from stacked device data.
    *
    * The offset can be used to start writing from a specific index.
    */
@@ -278,9 +264,9 @@ class GraphSolver {
   /**
    * Set the current number of ChainBLink factors.
    *
-   * The value is set during initialization and this function is only needed if
-   * you want to change the problem between optimization runs. This is work in
-   * progress and can have performance impacts.
+   * The value is set during initialization and this function is only needed if you want to
+   * change the problem between optimization runs. This is work in progress and can have
+   * performance impacts.
    */
   void SetChainBLinkNum(size_t num);
 
@@ -295,16 +281,14 @@ class GraphSolver {
   void SetChainBPriorBIndicesFromDevice(const unsigned int* const indices, size_t num);
 
   /**
-   * Set the values for the target consts ChainBPrior factor from stacked host
-   * data.
+   * Set the values for the target consts ChainBPrior factor from stacked host data.
    *
    * The offset can be used to start writing from a specific index.
    */
   void SetChainBPriorTargetDataFromStackedHost(const double* const data, size_t offset, size_t num);
 
   /**
-   * Set the values for the target consts ChainBPrior factor from stacked device
-   * data.
+   * Set the values for the target consts ChainBPrior factor from stacked device data.
    *
    * The offset can be used to start writing from a specific index.
    */
@@ -314,9 +298,9 @@ class GraphSolver {
   /**
    * Set the current number of ChainBPrior factors.
    *
-   * The value is set during initialization and this function is only needed if
-   * you want to change the problem between optimization runs. This is work in
-   * progress and can have performance impacts.
+   * The value is set during initialization and this function is only needed if you want to
+   * change the problem between optimization runs. This is work in progress and can have
+   * performance impacts.
    */
   void SetChainBPriorNum(size_t num);
 
@@ -326,8 +310,7 @@ class GraphSolver {
   void SetChainCouplingAIndicesFromHost(const unsigned int* const indices, size_t num);
 
   /**
-   * Set the indices for the a argument for the ChainCoupling factor from
-   * device.
+   * Set the indices for the a argument for the ChainCoupling factor from device.
    */
   void SetChainCouplingAIndicesFromDevice(const unsigned int* const indices, size_t num);
 
@@ -337,14 +320,12 @@ class GraphSolver {
   void SetChainCouplingBIndicesFromHost(const unsigned int* const indices, size_t num);
 
   /**
-   * Set the indices for the b argument for the ChainCoupling factor from
-   * device.
+   * Set the indices for the b argument for the ChainCoupling factor from device.
    */
   void SetChainCouplingBIndicesFromDevice(const unsigned int* const indices, size_t num);
 
   /**
-   * Set the values for the weight consts ChainCoupling factor from stacked host
-   * data.
+   * Set the values for the weight consts ChainCoupling factor from stacked host data.
    *
    * The offset can be used to start writing from a specific index.
    */
@@ -352,8 +333,7 @@ class GraphSolver {
                                                  size_t num);
 
   /**
-   * Set the values for the weight consts ChainCoupling factor from stacked
-   * device data.
+   * Set the values for the weight consts ChainCoupling factor from stacked device data.
    *
    * The offset can be used to start writing from a specific index.
    */
@@ -361,8 +341,7 @@ class GraphSolver {
                                                    size_t num);
 
   /**
-   * Set the values for the offset consts ChainCoupling factor from stacked host
-   * data.
+   * Set the values for the offset consts ChainCoupling factor from stacked host data.
    *
    * The offset can be used to start writing from a specific index.
    */
@@ -370,8 +349,7 @@ class GraphSolver {
                                                  size_t num);
 
   /**
-   * Set the values for the offset consts ChainCoupling factor from stacked
-   * device data.
+   * Set the values for the offset consts ChainCoupling factor from stacked device data.
    *
    * The offset can be used to start writing from a specific index.
    */
@@ -381,9 +359,9 @@ class GraphSolver {
   /**
    * Set the current number of ChainCoupling factors.
    *
-   * The value is set during initialization and this function is only needed if
-   * you want to change the problem between optimization runs. This is work in
-   * progress and can have performance impacts.
+   * The value is set during initialization and this function is only needed if you want to
+   * change the problem between optimization runs. This is work in progress and can have
+   * performance impacts.
    */
   void SetChainCouplingNum(size_t num);
 
