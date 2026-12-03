@@ -3,8 +3,6 @@ from __future__ import annotations
 
 import typing as T
 
-from numpy import int64
-
 INTEGER_TYPES = (
     "int8_t",
     "int16_t",
@@ -45,15 +43,20 @@ for float_type in FLOAT_TYPES:
     CONST_TYPE_MAP[float_type] = float
 
 
+def _wrap_int64(value: int) -> int:
+    """Wrap an arbitrary-precision int to a signed 64-bit value, as int64_t arithmetic does."""
+    return ((value + 2**63) & 0xFFFFFFFFFFFFFFFF) - 2**63
+
+
 class Hash:
     def __init__(self) -> None:
-        self.val = int64(0x12345678)
-        # TODO(matt): is it possible to remove the int64 dependency?
+        # A signed 64-bit value. Python ints do not overflow, so update() wraps it explicitly.
+        self.val = 0x12345678
 
     def update(self, byte: int) -> None:
         """Make the hash dependent on the value of the given character.
         The order that hash_update is called in IS important."""
-        self.val = ((self.val << 8) ^ (self.val >> 55)) + byte
+        self.val = _wrap_int64(((self.val << 8) ^ (self.val >> 55)) + byte)
 
     def update_string(self, string: str) -> None:
         "Make the hash dependent on each character in a string."
