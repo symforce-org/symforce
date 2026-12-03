@@ -5,14 +5,16 @@
 
 #pragma once
 
+#include <pybind11/pytypes.h>
+
 #include "pybind_array_tools.h"
 #include "sort_indices.h"
 
 namespace caspar {
 
-void SortIndicesPybinding(pybind11::object keys_in, pybind11::object sorted_out,
-                          pybind11::object target_out, pybind11::object argsort_out,
-                          pybind11::object tmp_storage) {
+inline void SortIndicesPybinding(pybind11::object keys_in, pybind11::object sorted_out,
+                                 pybind11::object target_out, pybind11::object argsort_out,
+                                 pybind11::object tmp_storage) {
   size_t problem_size = GetNumRows(keys_in);
   AssertNumRowsEquals(sorted_out, problem_size);
   AssertNumRowsEquals(target_out, problem_size);

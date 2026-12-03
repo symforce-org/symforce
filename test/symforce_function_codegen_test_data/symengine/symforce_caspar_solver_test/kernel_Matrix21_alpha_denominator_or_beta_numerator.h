@@ -2,8 +2,6 @@
 
 #include <cuda_runtime.h>
 
-#include "shared_indices.h"
-
 namespace caspar {
 
 void Matrix21AlphaDenominatorOrBetaNumerator(double* Matrix21_p_kp1,

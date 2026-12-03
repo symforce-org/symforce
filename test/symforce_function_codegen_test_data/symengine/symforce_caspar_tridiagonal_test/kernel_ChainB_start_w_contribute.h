@@ -2,8 +2,6 @@
 
 #include <cuda_runtime.h>
 
-#include "shared_indices.h"
-
 namespace caspar {
 
 void ChainBStartWContribute(double* ChainB_precond_diag, unsigned int ChainB_precond_diag_num_alloc,

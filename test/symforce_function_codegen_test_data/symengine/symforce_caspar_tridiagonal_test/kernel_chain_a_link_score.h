@@ -2,8 +2,6 @@
 
 #include <cuda_runtime.h>
 
-#include "shared_indices.h"
-
 namespace caspar {
 
 void ChainALinkScore(double* const a, unsigned int a_num_alloc, double* weight,

@@ -2,8 +2,6 @@
 
 #include <cuda_runtime.h>
 
-#include "shared_indices.h"
-
 namespace caspar {
 
 void ChainBLinkJtjnjtrDirect(double* const b_njtr, unsigned int b_njtr_num_alloc,

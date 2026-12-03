@@ -7,6 +7,9 @@
 
 #include <algorithm>
 
+// Defines the object::cast template that pytypes.h declares.
+#include <pybind11/cast.h>  // IWYU pragma: keep
+
 namespace py = pybind11;
 
 namespace caspar {
@@ -174,7 +177,7 @@ int GetDeviceId(const py::object& obj) {
     auto interface = obj.attr("__cuda_array_interface__").cast<py::dict>();
     auto data = interface["data"].cast<py::tuple>();
     void* ptr = reinterpret_cast<void*>(data[0].cast<size_t>());
-    cudaPointerAttributes attrs;
+    cudaPointerAttributes attrs{};
     cudaError_t err = cudaPointerGetAttributes(&attrs, ptr);
     if (err != cudaSuccess) {
       cudaGetLastError();

@@ -2,8 +2,6 @@
 
 #include <cuda_runtime.h>
 
-#include "shared_indices.h"
-
 namespace caspar {
 
 void ChainAPredDecreaseTimesTwo(double* ChainA_step, unsigned int ChainA_step_num_alloc,

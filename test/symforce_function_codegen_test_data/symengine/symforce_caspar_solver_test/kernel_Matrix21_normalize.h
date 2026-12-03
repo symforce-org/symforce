@@ -2,8 +2,6 @@
 
 #include <cuda_runtime.h>
 
-#include "shared_indices.h"
-
 namespace caspar {
 
 void Matrix21Normalize(double* precond_diag, unsigned int precond_diag_num_alloc,

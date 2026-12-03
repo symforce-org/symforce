@@ -10,15 +10,12 @@
 #include "kernel_Matrix21_normalize.h"
 #include "kernel_Matrix21_pred_decrease_times_two.h"
 #include "kernel_Matrix21_retract.h"
-#include "kernel_Matrix21_start_w.h"
-#include "kernel_Matrix21_start_w_contribute.h"
 #include "kernel_Matrix21_update_Mp.h"
 #include "kernel_Matrix21_update_p.h"
 #include "kernel_Matrix21_update_r.h"
 #include "kernel_Matrix21_update_r_first.h"
 #include "kernel_Matrix21_update_step.h"
 #include "kernel_Matrix21_update_step_first.h"
-#include "kernel_rosenbrock_jtjnjtr_direct.h"
 #include "kernel_rosenbrock_res_jac.h"
 #include "kernel_rosenbrock_res_jac_first.h"
 #include "kernel_rosenbrock_score.h"
@@ -255,7 +252,7 @@ SolveResult GraphSolver::solve(bool print_progress, bool verbose_logging) {
     const double dt_tot = std::chrono::duration<double>(t_now - t0).count();
 
     if (verbose_logging) {
-      IterationData iter_data;
+      IterationData iter_data{};
       iter_data.solver_iter = solver_iter_;
       iter_data.pcg_iter = pcg_iter_;
       iter_data.score_current = score_best_pcg;
@@ -482,9 +479,9 @@ void GraphSolver::SetRosenbrockXIndicesFromHost(const unsigned int* const indice
     throw std::runtime_error(std::to_string(num) +
                              " != rosenbrock_num_. Use SetrosenbrockNum before setting indices.");
   }
-  cudaMemcpy((unsigned int*)marker__scratch_inout_, indices, num * sizeof(unsigned int),
-             cudaMemcpyHostToDevice);
-  SetRosenbrockXIndicesFromDevice((unsigned int*)marker__scratch_inout_, num);
+  cudaMemcpy(reinterpret_cast<unsigned int*>(marker__scratch_inout_), indices,
+             num * sizeof(unsigned int), cudaMemcpyHostToDevice);
+  SetRosenbrockXIndicesFromDevice(reinterpret_cast<unsigned int*>(marker__scratch_inout_), num);
 }
 
 void GraphSolver::SetRosenbrockXIndicesFromDevice(const unsigned int* const indices, size_t num) {

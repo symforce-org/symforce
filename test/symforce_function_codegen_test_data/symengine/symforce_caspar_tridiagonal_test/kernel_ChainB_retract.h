@@ -2,8 +2,6 @@
 
 #include <cuda_runtime.h>
 
-#include "shared_indices.h"
-
 namespace caspar {
 
 void ChainBRetract(double* ChainB, unsigned int ChainB_num_alloc, double* delta,

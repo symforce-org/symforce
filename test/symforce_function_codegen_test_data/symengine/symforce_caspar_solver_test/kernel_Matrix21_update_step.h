@@ -2,8 +2,6 @@
 
 #include <cuda_runtime.h>
 
-#include "shared_indices.h"
-
 namespace caspar {
 
 void Matrix21UpdateStep(double* Matrix21_step_k, unsigned int Matrix21_step_k_num_alloc,

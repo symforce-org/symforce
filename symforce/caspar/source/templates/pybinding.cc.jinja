@@ -2,10 +2,11 @@
  # SymForce - Copyright 2025, Skydio, Inc.
  # This source code is under the Apache 2.0 license found in the LICENSE file.
  # ---------------------------------------------------------------------------- #}
+#include <pybind11/pybind11.h>
+
 #include "caspar_mappings_pybinding.h"
 #include "pybind_array_tools.h"
 #include "shared_indices_pybinding.h"
-#include "sort_indices_pybinding.h"
 
 {% for kernel in caslib.kernels %}
 {% if kernel.expose_to_python %}

@@ -2,8 +2,6 @@
 
 #include <cuda_runtime.h>
 
-#include "shared_indices.h"
-
 namespace caspar {
 
 void ChainBCyclicReductionSolveTwo(double* const eq, unsigned int eq_num_alloc, int eq_offset,

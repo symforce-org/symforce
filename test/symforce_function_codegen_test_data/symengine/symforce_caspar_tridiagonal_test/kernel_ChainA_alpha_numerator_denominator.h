@@ -2,8 +2,6 @@
 
 #include <cuda_runtime.h>
 
-#include "shared_indices.h"
-
 namespace caspar {
 
 void ChainAAlphaNumeratorDenominator(double* ChainA_p_kp1, unsigned int ChainA_p_kp1_num_alloc,

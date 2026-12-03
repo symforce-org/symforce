@@ -2,8 +2,6 @@
 
 #include <cuda_runtime.h>
 
-#include "shared_indices.h"
-
 namespace caspar {
 
 void Matrix21UpdateP(double* Matrix21_z, unsigned int Matrix21_z_num_alloc, double* Matrix21_p_k,

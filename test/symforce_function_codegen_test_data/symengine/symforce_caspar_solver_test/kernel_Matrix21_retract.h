@@ -2,8 +2,6 @@
 
 #include <cuda_runtime.h>
 
-#include "shared_indices.h"
-
 namespace caspar {
 
 void Matrix21Retract(double* Matrix21, unsigned int Matrix21_num_alloc, double* delta,

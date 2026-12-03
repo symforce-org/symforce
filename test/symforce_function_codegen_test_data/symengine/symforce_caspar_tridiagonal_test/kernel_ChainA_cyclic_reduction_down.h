@@ -2,8 +2,6 @@
 
 #include <cuda_runtime.h>
 
-#include "shared_indices.h"
-
 namespace caspar {
 
 void ChainACyclicReductionDown(double* eqk, unsigned int eqk_num_alloc, int eqk_offset,

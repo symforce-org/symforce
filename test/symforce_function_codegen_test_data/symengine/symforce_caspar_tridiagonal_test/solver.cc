@@ -13,8 +13,6 @@
 #include "kernel_ChainA_normalize.h"
 #include "kernel_ChainA_pred_decrease_times_two.h"
 #include "kernel_ChainA_retract.h"
-#include "kernel_ChainA_start_w.h"
-#include "kernel_ChainA_start_w_contribute.h"
 #include "kernel_ChainA_tridig_make_eq.h"
 #include "kernel_ChainA_update_Mp.h"
 #include "kernel_ChainA_update_p.h"
@@ -30,8 +28,6 @@
 #include "kernel_ChainB_normalize.h"
 #include "kernel_ChainB_pred_decrease_times_two.h"
 #include "kernel_ChainB_retract.h"
-#include "kernel_ChainB_start_w.h"
-#include "kernel_ChainB_start_w_contribute.h"
 #include "kernel_ChainB_tridig_make_eq.h"
 #include "kernel_ChainB_update_Mp.h"
 #include "kernel_ChainB_update_p.h"
@@ -39,19 +35,15 @@
 #include "kernel_ChainB_update_r_first.h"
 #include "kernel_ChainB_update_step.h"
 #include "kernel_ChainB_update_step_first.h"
-#include "kernel_chain_a_link_jtjnjtr_direct.h"
 #include "kernel_chain_a_link_res_jac.h"
 #include "kernel_chain_a_link_res_jac_first.h"
 #include "kernel_chain_a_link_score.h"
-#include "kernel_chain_a_prior_jtjnjtr_direct.h"
 #include "kernel_chain_a_prior_res_jac.h"
 #include "kernel_chain_a_prior_res_jac_first.h"
 #include "kernel_chain_a_prior_score.h"
-#include "kernel_chain_b_link_jtjnjtr_direct.h"
 #include "kernel_chain_b_link_res_jac.h"
 #include "kernel_chain_b_link_res_jac_first.h"
 #include "kernel_chain_b_link_score.h"
-#include "kernel_chain_b_prior_jtjnjtr_direct.h"
 #include "kernel_chain_b_prior_res_jac.h"
 #include "kernel_chain_b_prior_res_jac_first.h"
 #include "kernel_chain_b_prior_score.h"
@@ -390,7 +382,7 @@ SolveResult GraphSolver::solve(bool print_progress, bool verbose_logging) {
     const double dt_tot = std::chrono::duration<double>(t_now - t0).count();
 
     if (verbose_logging) {
-      IterationData iter_data;
+      IterationData iter_data{};
       iter_data.solver_iter = solver_iter_;
       iter_data.pcg_iter = pcg_iter_;
       iter_data.score_current = score_best_pcg;
@@ -927,9 +919,9 @@ void GraphSolver::SetChainAPriorAIndicesFromHost(const unsigned int* const indic
         std::to_string(num) +
         " != chain_a_prior_num_. Use Setchain_a_priorNum before setting indices.");
   }
-  cudaMemcpy((unsigned int*)marker__scratch_inout_, indices, num * sizeof(unsigned int),
-             cudaMemcpyHostToDevice);
-  SetChainAPriorAIndicesFromDevice((unsigned int*)marker__scratch_inout_, num);
+  cudaMemcpy(reinterpret_cast<unsigned int*>(marker__scratch_inout_), indices,
+             num * sizeof(unsigned int), cudaMemcpyHostToDevice);
+  SetChainAPriorAIndicesFromDevice(reinterpret_cast<unsigned int*>(marker__scratch_inout_), num);
 }
 
 void GraphSolver::SetChainAPriorAIndicesFromDevice(const unsigned int* const indices, size_t num) {
@@ -1029,9 +1021,9 @@ void GraphSolver::SetChainBPriorBIndicesFromHost(const unsigned int* const indic
         std::to_string(num) +
         " != chain_b_prior_num_. Use Setchain_b_priorNum before setting indices.");
   }
-  cudaMemcpy((unsigned int*)marker__scratch_inout_, indices, num * sizeof(unsigned int),
-             cudaMemcpyHostToDevice);
-  SetChainBPriorBIndicesFromDevice((unsigned int*)marker__scratch_inout_, num);
+  cudaMemcpy(reinterpret_cast<unsigned int*>(marker__scratch_inout_), indices,
+             num * sizeof(unsigned int), cudaMemcpyHostToDevice);
+  SetChainBPriorBIndicesFromDevice(reinterpret_cast<unsigned int*>(marker__scratch_inout_), num);
 }
 
 void GraphSolver::SetChainBPriorBIndicesFromDevice(const unsigned int* const indices, size_t num) {
@@ -1085,9 +1077,9 @@ void GraphSolver::SetChainCouplingAIndicesFromHost(const unsigned int* const ind
         std::to_string(num) +
         " != chain_coupling_num_. Use Setchain_couplingNum before setting indices.");
   }
-  cudaMemcpy((unsigned int*)marker__scratch_inout_, indices, num * sizeof(unsigned int),
-             cudaMemcpyHostToDevice);
-  SetChainCouplingAIndicesFromDevice((unsigned int*)marker__scratch_inout_, num);
+  cudaMemcpy(reinterpret_cast<unsigned int*>(marker__scratch_inout_), indices,
+             num * sizeof(unsigned int), cudaMemcpyHostToDevice);
+  SetChainCouplingAIndicesFromDevice(reinterpret_cast<unsigned int*>(marker__scratch_inout_), num);
 }
 
 void GraphSolver::SetChainCouplingAIndicesFromDevice(const unsigned int* const indices,
@@ -1116,9 +1108,9 @@ void GraphSolver::SetChainCouplingBIndicesFromHost(const unsigned int* const ind
         std::to_string(num) +
         " != chain_coupling_num_. Use Setchain_couplingNum before setting indices.");
   }
-  cudaMemcpy((unsigned int*)marker__scratch_inout_, indices, num * sizeof(unsigned int),
-             cudaMemcpyHostToDevice);
-  SetChainCouplingBIndicesFromDevice((unsigned int*)marker__scratch_inout_, num);
+  cudaMemcpy(reinterpret_cast<unsigned int*>(marker__scratch_inout_), indices,
+             num * sizeof(unsigned int), cudaMemcpyHostToDevice);
+  SetChainCouplingBIndicesFromDevice(reinterpret_cast<unsigned int*>(marker__scratch_inout_), num);
 }
 
 void GraphSolver::SetChainCouplingBIndicesFromDevice(const unsigned int* const indices,

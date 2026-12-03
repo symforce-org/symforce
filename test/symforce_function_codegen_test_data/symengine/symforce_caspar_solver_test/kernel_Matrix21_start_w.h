@@ -2,8 +2,6 @@
 
 #include <cuda_runtime.h>
 
-#include "shared_indices.h"
-
 namespace caspar {
 
 void Matrix21StartW(double* Matrix21_precond_diag, unsigned int Matrix21_precond_diag_num_alloc,

@@ -2,8 +2,6 @@
 
 #include <cuda_runtime.h>
 
-#include "shared_indices.h"
-
 namespace caspar {
 
 void Matrix21PredDecreaseTimesTwo(double* Matrix21_step, unsigned int Matrix21_step_num_alloc,

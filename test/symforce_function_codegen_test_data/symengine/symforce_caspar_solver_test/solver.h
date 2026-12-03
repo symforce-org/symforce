@@ -136,17 +136,17 @@ class GraphSolver {
  private:
   SolverParams<double> params_;
   int device_id_;
-  uint8_t* origin_ptr_;
+  uint8_t* origin_ptr_ = nullptr;
   size_t scratch_inout_size_;
   size_t allocation_size_;
 
-  int solver_iter_;
-  int pcg_iter_;
+  int solver_iter_ = 0;
+  int pcg_iter_ = 0;
 
   bool indices_valid_;
 
-  double pcg_r_0_norm2_;
-  double pcg_r_kp1_norm2_;
+  double pcg_r_0_norm2_ = 0;
+  double pcg_r_kp1_norm2_ = 0;
 
   size_t Matrix21_num_;
   size_t Matrix21_num_max_;

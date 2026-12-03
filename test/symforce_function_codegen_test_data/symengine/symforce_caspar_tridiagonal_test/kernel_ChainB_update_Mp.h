@@ -2,8 +2,6 @@
 
 #include <cuda_runtime.h>
 
-#include "shared_indices.h"
-
 namespace caspar {
 
 void ChainBUpdateMp(double* ChainB_r_k, unsigned int ChainB_r_k_num_alloc, double* ChainB_Mp,

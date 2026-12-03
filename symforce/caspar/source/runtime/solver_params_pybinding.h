@@ -14,7 +14,7 @@ namespace py = pybind11;
 namespace caspar {
 
 using SolverParamsT = SolverParams<double>;
-void add_solver_params_pybinding(py::module_ module) {
+inline void add_solver_params_pybinding(py::module_ module) {
   py::class_<SolverParamsT>(module, "SolverParams", "Class for setting solver parameters.")
       .def(py::init<>())
       .def_readwrite("solver_iter_max", &SolverParamsT::solver_iter_max)

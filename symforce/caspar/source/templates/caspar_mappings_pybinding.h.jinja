@@ -4,12 +4,16 @@
  # ---------------------------------------------------------------------------- #}
 #pragma once
 
+#include <pybind11/pybind11.h>
+
+#include <stdexcept>
+
 #include "caspar_mappings.h"
 #include "pybind_array_tools.h"
 
 namespace caspar {
 
-void add_casmappings_pybindings(pybind11::module_ module) {
+inline void add_casmappings_pybindings(pybind11::module_ module) {
   {% for nodetype in caslib.exposed_types %}
   module.def("{{camel_to_snake(nodetype.__name__)}}_stacked_to_caspar",
       [](pybind11::object stacked_data, pybind11::object cas_data) {

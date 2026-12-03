@@ -16,7 +16,9 @@
 {% for fac in solver.factors%}
 #include "kernel_{{fac.name}}_res_jac.h"
 #include "kernel_{{fac.name}}_res_jac_first.h"
+{% if not fac.solved_by_preconditioner %}
 #include "kernel_{{fac.name}}_jtjnjtr_direct.h"
+{% endif %}
 #include "kernel_{{fac.name}}_score.h"
 {% endfor %}
 {% for nodetype in solver.node_types%}
@@ -25,8 +27,6 @@
 #include "kernel_{{nodetype.__name__}}_normalize.h"
 #include "kernel_{{nodetype.__name__}}_pred_decrease_times_two.h"
 #include "kernel_{{nodetype.__name__}}_retract.h"
-#include "kernel_{{nodetype.__name__}}_start_w.h"
-#include "kernel_{{nodetype.__name__}}_start_w_contribute.h"
 #include "kernel_{{nodetype.__name__}}_update_r.h"
 #include "kernel_{{nodetype.__name__}}_update_r_first.h"
 #include "kernel_{{nodetype.__name__}}_update_step_first.h"
@@ -237,7 +237,7 @@ SolveResult {{ solver.struct_name }}::solve(bool print_progress, bool verbose_lo
     const double dt_tot = std::chrono::duration<double>(t_now - t0).count();
 
     if (verbose_logging) {
-      IterationData iter_data;
+      IterationData iter_data{};
       iter_data.solver_iter = solver_iter_;
       iter_data.pcg_iter = pcg_iter_;
       iter_data.score_current = score_best_pcg;
@@ -743,9 +743,9 @@ void {{solver.struct_name}}::Get{{nodetype.__name__}}NodesToStackedDevice(
               std::to_string(num)
               + " != {{num_key(fac)}}. Use Set{{fac.name }}Num before setting indices.");
         }
-        cudaMemcpy((unsigned int*)marker__scratch_inout_, indices, num * sizeof(unsigned int),
+        cudaMemcpy(reinterpret_cast<unsigned int*>(marker__scratch_inout_), indices, num * sizeof(unsigned int),
                   cudaMemcpyHostToDevice);
-        Set{{parts_to_pascal(fac.name)}}{{parts_to_pascal(arg)}}IndicesFromDevice((unsigned int*)marker__scratch_inout_, num);
+        Set{{parts_to_pascal(fac.name)}}{{parts_to_pascal(arg)}}IndicesFromDevice(reinterpret_cast<unsigned int*>(marker__scratch_inout_), num);
       }
 
       void {{ solver.struct_name }}::Set{{parts_to_pascal(fac.name)}}{{parts_to_pascal(arg)}}IndicesFromDevice(
@@ -843,9 +843,9 @@ void {{solver.struct_name}}::Get{{nodetype.__name__}}NodesToStackedDevice(
                 std::to_string(num)
                 + " != {{num_key(fac)}}. Use Set{{fac.name }}Num before setting indices.");
           }
-          cudaMemcpy((unsigned int*)marker__scratch_inout_, indices, num * sizeof(unsigned int),
+          cudaMemcpy(reinterpret_cast<unsigned int*>(marker__scratch_inout_), indices, num * sizeof(unsigned int),
                     cudaMemcpyHostToDevice);
-          Set{{parts_to_pascal(fac.name)}}{{parts_to_pascal(arg)}}IndicesFromDevice((unsigned int*)marker__scratch_inout_, num);
+          Set{{parts_to_pascal(fac.name)}}{{parts_to_pascal(arg)}}IndicesFromDevice(reinterpret_cast<unsigned int*>(marker__scratch_inout_), num);
         }
 
         void {{ solver.struct_name }}::Set{{parts_to_pascal(fac.name)}}{{parts_to_pascal(arg)}}IndicesFromDevice(
