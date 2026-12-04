@@ -116,6 +116,9 @@ cudaError_t {{nodetype.__name__}}StackedToCaspar(const {{caslib.storage_t}}* sta
                                                   const unsigned int cas_offset,
                                                   const unsigned int num_objects
                                                   ) {
+  if (num_objects == 0) {
+    return cudaSuccess;
+  }
   const int num_blocks = (num_objects + block_size - 1) / block_size;
 
   {{nodetype.__name__}}StackedToCaspar_kernel<<<num_blocks, block_size>>>(stacked_data, cas_data, cas_stride, cas_offset, num_objects);
@@ -128,6 +131,9 @@ cudaError_t {{nodetype.__name__}}CasparToStacked(const {{caslib.storage_t}}* cas
                                                     const unsigned int cas_stride,
                                                     const unsigned int cas_offset,
                                                     const unsigned int num_objects) {
+  if (num_objects == 0) {
+    return cudaSuccess;
+  }
   const int num_blocks = (num_objects + block_size - 1) / block_size;
 
   {{nodetype.__name__}}CasparToStacked_kernel<<<num_blocks, block_size>>>(cas_data, stacked_data, cas_stride, cas_offset, num_objects);

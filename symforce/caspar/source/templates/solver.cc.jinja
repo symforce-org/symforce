@@ -97,16 +97,16 @@ namespace caspar {
   }
   if (device_id_ != 0) {
     int deviceCount;
-    cudaGetDeviceCount(&deviceCount);
+    CASPAR_CUDA_CHECK(cudaGetDeviceCount(&deviceCount));
     if (deviceCount <= device_id_) {
       throw std::runtime_error("CUDA detected " + std::to_string(deviceCount) +
                                " devices, but device " + std::to_string(device_id_) +
                                " was requested (0-indexed)");
     }
   }
-  cudaSetDevice(device_id_);
+  CASPAR_CUDA_CHECK(cudaSetDevice(device_id_));
   uint8_t* origin_ptr = nullptr;
-  cudaMalloc(&origin_ptr, allocation_size_);
+  CASPAR_CUDA_CHECK(cudaMalloc(&origin_ptr, allocation_size_));
   origin_ptr_.reset(origin_ptr);
 
   size_t offset = 0;
@@ -128,13 +128,13 @@ size_t {{ solver.struct_name }}::get_allocation_size(){
 
 
 SolveResult {{ solver.struct_name }}::solve(bool print_progress, bool verbose_logging) {
-  cudaSetDevice(device_id_);
+  CASPAR_CUDA_CHECK(cudaSetDevice(device_id_));
   SolveResult result;
   result.exit_reason = ExitReason::MAX_ITERATIONS;
   {{solver.linear_t}} score_best;
   {{solver.linear_t}} score_best_pcg;
   {{solver.linear_t}} diag = params_.diag_init;
-  cudaMemcpy({{solver_key("current_diag")}}, &diag, sizeof({{solver.linear_t}}), cudaMemcpyHostToDevice);
+  CASPAR_CUDA_CHECK(cudaMemcpy({{solver_key("current_diag")}}, &diag, sizeof({{solver.linear_t}}), cudaMemcpyHostToDevice));
 
   {{solver.linear_t}} up_scale = params_.diag_scaling_up;
   {{solver.linear_t}} quality;
@@ -211,7 +211,7 @@ SolveResult {{ solver.struct_name }}::solve(bool print_progress, bool verbose_lo
       {{solver.linear_t}} scale =
           std::max(params_.diag_scaling_down, 1.0f - quality_tmp * quality_tmp * quality_tmp);
       diag = std::max(params_.diag_min, diag * scale);
-      cudaMemcpy({{solver_key("current_diag")}}, &diag, sizeof({{solver.linear_t}}), cudaMemcpyHostToDevice);
+      CASPAR_CUDA_CHECK(cudaMemcpy({{solver_key("current_diag")}}, &diag, sizeof({{solver.linear_t}}), cudaMemcpyHostToDevice));
       up_scale = params_.diag_scaling_up;
       score_best = score_best_pcg;
       step_accepted = true;
@@ -227,7 +227,7 @@ SolveResult {{ solver.struct_name }}::solve(bool print_progress, bool verbose_lo
         result.exit_reason = ExitReason::CONVERGED_DIAG_EXIT;
         break;
       }
-      cudaMemcpy({{solver_key("current_diag")}}, &diag, sizeof({{solver.linear_t}}), cudaMemcpyHostToDevice);
+      CASPAR_CUDA_CHECK(cudaMemcpy({{solver_key("current_diag")}}, &diag, sizeof({{solver.linear_t}}), cudaMemcpyHostToDevice));
       up_scale *= 2;
     }
     const auto t_now = std::chrono::steady_clock::now();
@@ -266,6 +266,8 @@ SolveResult {{ solver.struct_name }}::solve(bool print_progress, bool verbose_lo
     }
   }
 
+  CASPAR_CUDA_CHECK(cudaGetLastError());
+  CASPAR_CUDA_CHECK(cudaStreamSynchronize(nullptr));
   const auto t_final = std::chrono::steady_clock::now();
   result.final_score = score_best;
   result.iteration_count = solver_iter_;
@@ -664,12 +666,15 @@ void {{ solver.struct_name }}::finish_indices() {
         {% endfor %}
       {% endif %}
     {% endfor %} #}
+    CASPAR_CUDA_CHECK(cudaSetDevice(device_id_));
+    CASPAR_CUDA_CHECK(cudaGetLastError());
+    CASPAR_CUDA_CHECK(cudaStreamSynchronize(nullptr));
     indices_valid_ = true;
 }
 
 {% for nodetype in solver.node_types %}
 void {{ solver.struct_name }}::Set{{nodetype.__name__}}Num(const size_t num) {
-    cudaSetDevice(device_id_);
+    CASPAR_CUDA_CHECK(cudaSetDevice(device_id_));
     if (num > {{num_max_key(nodetype)}}) {
         throw std::runtime_error(std::to_string(num) + " > {{num_max_key(nodetype)}}");
     }
@@ -678,48 +683,48 @@ void {{ solver.struct_name }}::Set{{nodetype.__name__}}Num(const size_t num) {
 
 void {{ solver.struct_name }}::Set{{nodetype.__name__}}NodesFromStackedHost(
     const {{solver.storage_t}}* const data, const size_t offset, const size_t num) {
-  cudaSetDevice(device_id_);
+  CASPAR_CUDA_CHECK(cudaSetDevice(device_id_));
   if (offset + num > {{num_key(nodetype)}}){
     throw std::runtime_error(std::to_string(offset + num) + " > {{num_key(nodetype)}}");
   }
-  cudaMemcpy(marker__scratch_inout_, data, {{Ops.storage_dim(nodetype)}} * num * sizeof({{solver.storage_t}}),
-             cudaMemcpyHostToDevice);
-  {{nodetype.__name__}}StackedToCaspar(marker__scratch_inout_,
+  CASPAR_CUDA_CHECK(cudaMemcpy(marker__scratch_inout_, data, {{Ops.storage_dim(nodetype)}} * num * sizeof({{solver.storage_t}}),
+             cudaMemcpyHostToDevice));
+  CASPAR_CUDA_CHECK({{nodetype.__name__}}StackedToCaspar(marker__scratch_inout_,
                                           {{node_key(nodetype, "storage_current")}},
-                                          {{num_max_key(nodetype)}}, offset, num);
+                                          {{num_max_key(nodetype)}}, offset, num));
 }
 
 void {{ solver.struct_name }}::Set{{nodetype.__name__}}NodesFromStackedDevice(
     const {{solver.storage_t}}* const data, const size_t offset, const size_t num) {
-  cudaSetDevice(device_id_);
+  CASPAR_CUDA_CHECK(cudaSetDevice(device_id_));
   if (offset + num > {{num_key(nodetype)}}){
     throw std::runtime_error(std::to_string(offset + num) + " > {{num_key(nodetype)}}");
   }
-  {{nodetype.__name__}}StackedToCaspar(
-      data, {{node_key(nodetype, "storage_current")}}, {{num_max_key(nodetype)}}, offset, num);
+  CASPAR_CUDA_CHECK({{nodetype.__name__}}StackedToCaspar(
+      data, {{node_key(nodetype, "storage_current")}}, {{num_max_key(nodetype)}}, offset, num));
 }
 
 void {{solver.struct_name}}::Get{{nodetype.__name__}}NodesToStackedHost(
     {{solver.storage_t}}* const data, const size_t offset, const size_t num) {
-  cudaSetDevice(device_id_);
+  CASPAR_CUDA_CHECK(cudaSetDevice(device_id_));
   if (offset + num > {{num_key(nodetype)}}){
     throw std::runtime_error(std::to_string(offset + num) + " > {{num_key(nodetype)}}");
   }
-  {{nodetype.__name__}}CasparToStacked({{node_key(nodetype, "storage_current")}},
+  CASPAR_CUDA_CHECK({{nodetype.__name__}}CasparToStacked({{node_key(nodetype, "storage_current")}},
                                           marker__scratch_inout_, {{num_max_key(nodetype)}},
-                                          offset, num);
-  cudaMemcpy(data, marker__scratch_inout_, {{Ops.storage_dim(nodetype)}} * num * sizeof({{solver.storage_t}}),
-             cudaMemcpyDeviceToHost);
+                                          offset, num));
+  CASPAR_CUDA_CHECK(cudaMemcpy(data, marker__scratch_inout_, {{Ops.storage_dim(nodetype)}} * num * sizeof({{solver.storage_t}}),
+             cudaMemcpyDeviceToHost));
 }
 
 void {{solver.struct_name}}::Get{{nodetype.__name__}}NodesToStackedDevice(
     {{solver.storage_t}}* const data, const size_t offset, const size_t num) {
-  cudaSetDevice(device_id_);
+  CASPAR_CUDA_CHECK(cudaSetDevice(device_id_));
   if (offset + num > {{num_key(nodetype)}}){
     throw std::runtime_error(std::to_string(offset + num) + " > {{num_key(nodetype)}}");
   }
-  {{nodetype.__name__}}CasparToStacked({{node_key(nodetype, "storage_current")}}, data,
-                                          {{num_max_key(nodetype)}}, offset, num);
+  CASPAR_CUDA_CHECK({{nodetype.__name__}}CasparToStacked({{node_key(nodetype, "storage_current")}}, data,
+                                          {{num_max_key(nodetype)}}, offset, num));
 }
 
 {% endfor%}
@@ -735,21 +740,21 @@ void {{solver.struct_name}}::Get{{nodetype.__name__}}NodesToStackedDevice(
     {% if fac.isnodeshared[arg] %}
       void {{ solver.struct_name }}::Set{{parts_to_pascal(fac.name)}}{{parts_to_pascal(arg)}}IndicesFromHost(
           const unsigned int* const indices, size_t num) {
-        cudaSetDevice(device_id_);
+        CASPAR_CUDA_CHECK(cudaSetDevice(device_id_));
         if (num != {{num_key(fac)}}){
           throw std::runtime_error(
               std::to_string(num)
               + " != {{num_key(fac)}}. Use Set{{fac.name }}Num before setting indices.");
         }
-        cudaMemcpy(reinterpret_cast<unsigned int*>(marker__scratch_inout_), indices, num * sizeof(unsigned int),
-                  cudaMemcpyHostToDevice);
+        CASPAR_CUDA_CHECK(cudaMemcpy(reinterpret_cast<unsigned int*>(marker__scratch_inout_), indices, num * sizeof(unsigned int),
+                  cudaMemcpyHostToDevice));
         Set{{parts_to_pascal(fac.name)}}{{parts_to_pascal(arg)}}IndicesFromDevice(reinterpret_cast<unsigned int*>(marker__scratch_inout_), num);
       }
 
       void {{ solver.struct_name }}::Set{{parts_to_pascal(fac.name)}}{{parts_to_pascal(arg)}}IndicesFromDevice(
           const unsigned int* const indices, size_t num) {
         indices_valid_ = false;
-        cudaSetDevice(device_id_);
+        CASPAR_CUDA_CHECK(cudaSetDevice(device_id_));
         
         if (num != {{num_key(fac)}}){
           throw std::runtime_error(
@@ -779,7 +784,7 @@ void {{solver.struct_name}}::Get{{nodetype.__name__}}NodesToStackedDevice(
           const {{solver.storage_t}}* const data, size_t offset, size_t num
           {% endif %}
           ) {
-      cudaSetDevice(device_id_);
+      CASPAR_CUDA_CHECK(cudaSetDevice(device_id_));
       {% if fac.isconstuniq[arg] %}
       const size_t offset = 0;
       const size_t num = 1;
@@ -787,9 +792,9 @@ void {{solver.struct_name}}::Get{{nodetype.__name__}}NodesToStackedDevice(
       if (offset + num > {{num_max_key(fac)}}) {
           throw std::runtime_error(std::to_string(offset + num) + " > {{num_max_key(fac)}}");
       }
-      cudaMemcpy(marker__scratch_inout_, data, {{Ops.storage_dim(argtype)}} * num * sizeof({{solver.storage_t}}),
-                cudaMemcpyHostToDevice);
-      {{argtype.__name__}}StackedToCaspar(marker__scratch_inout_, {{arg_key(fac, arg, "data")}},
+      CASPAR_CUDA_CHECK(cudaMemcpy(marker__scratch_inout_, data, {{Ops.storage_dim(argtype)}} * num * sizeof({{solver.storage_t}}),
+                cudaMemcpyHostToDevice));
+      CASPAR_CUDA_CHECK({{argtype.__name__}}StackedToCaspar(marker__scratch_inout_, {{arg_key(fac, arg, "data")}},
                                             {% if fac.isconstseq[arg] %}
                                             {{num_max_key(fac)}},
                                             {% elif fac.isconstuniq[arg] %}
@@ -799,7 +804,7 @@ void {{solver.struct_name}}::Get{{nodetype.__name__}}NodesToStackedDevice(
                                             {% elif fac.isconstindexed[arg] %}
                                             {{num_max_key(fac)}},
                                             {% endif %}
-                                            offset, num);
+                                            offset, num));
     }
 
     void {{ solver.struct_name }}::Set{{parts_to_pascal(fac.name)}}{{parts_to_pascal(arg)}}DataFromStackedDevice(
@@ -812,7 +817,7 @@ void {{solver.struct_name}}::Get{{nodetype.__name__}}NodesToStackedDevice(
           {% elif fac.isconstindexed[arg] %}
             const {{solver.storage_t}}* const data, size_t offset, size_t num
           {% endif %}        ) {
-      cudaSetDevice(device_id_);
+      CASPAR_CUDA_CHECK(cudaSetDevice(device_id_));
       {% if fac.isconstuniq[arg] %}
       const size_t offset = 0;
       const size_t num = 1;
@@ -820,7 +825,7 @@ void {{solver.struct_name}}::Get{{nodetype.__name__}}NodesToStackedDevice(
       if (offset + num > {{num_max_key(fac)}}){
         throw std::runtime_error(std::to_string(offset + num) + " > {{num_max_key(fac)}}");
       }
-      {{argtype.__name__}}StackedToCaspar(data, {{arg_key(fac, arg, "data")}},
+      CASPAR_CUDA_CHECK({{argtype.__name__}}StackedToCaspar(data, {{arg_key(fac, arg, "data")}},
                                             {% if fac.isconstseq[arg] %}
                                             {{num_max_key(fac)}},
                                             {% elif fac.isconstuniq[arg] %}
@@ -830,26 +835,26 @@ void {{solver.struct_name}}::Get{{nodetype.__name__}}NodesToStackedDevice(
                                             {% elif fac.isconstindexed[arg] %}
                                             {{num_max_key(fac)}},
                                             {% endif %}
-                                            offset, num);
+                                            offset, num));
     }
     {% if fac.isconstshared[arg] %}
       void {{ solver.struct_name }}::Set{{parts_to_pascal(fac.name)}}{{parts_to_pascal(arg)}}IndicesFromHost(
             const unsigned int* const indices, size_t num) {
-          cudaSetDevice(device_id_);
+          CASPAR_CUDA_CHECK(cudaSetDevice(device_id_));
           if (num != {{num_key(fac)}}){
             throw std::runtime_error(
                 std::to_string(num)
                 + " != {{num_key(fac)}}. Use Set{{fac.name }}Num before setting indices.");
           }
-          cudaMemcpy(reinterpret_cast<unsigned int*>(marker__scratch_inout_), indices, num * sizeof(unsigned int),
-                    cudaMemcpyHostToDevice);
+          CASPAR_CUDA_CHECK(cudaMemcpy(reinterpret_cast<unsigned int*>(marker__scratch_inout_), indices, num * sizeof(unsigned int),
+                    cudaMemcpyHostToDevice));
           Set{{parts_to_pascal(fac.name)}}{{parts_to_pascal(arg)}}IndicesFromDevice(reinterpret_cast<unsigned int*>(marker__scratch_inout_), num);
         }
 
         void {{ solver.struct_name }}::Set{{parts_to_pascal(fac.name)}}{{parts_to_pascal(arg)}}IndicesFromDevice(
             const unsigned int* const indices, size_t num) {
           indices_valid_ = false;
-          cudaSetDevice(device_id_);
+          CASPAR_CUDA_CHECK(cudaSetDevice(device_id_));
           if (num != {{num_key(fac)}}){
             throw std::runtime_error(
                 std::to_string(num)
@@ -869,27 +874,27 @@ void {{solver.struct_name}}::Get{{nodetype.__name__}}NodesToStackedDevice(
       void {{ solver.struct_name }}::Set{{parts_to_pascal(fac.name)}}{{parts_to_pascal(arg)}}IndicesFromHost(
             const unsigned int* const indices, size_t num) {
           indices_valid_ = false;
-          cudaSetDevice(device_id_);
+          CASPAR_CUDA_CHECK(cudaSetDevice(device_id_));
           if (num != {{num_key(fac)}}){
             throw std::runtime_error(
                 std::to_string(num)
                 + " != {{num_key(fac)}}. Use Set{{fac.name }}Num before setting indices.");
           }
-          cudaMemcpy({{arg_key(fac, arg, "idx")}}, indices, num * sizeof(unsigned int),
-                    cudaMemcpyHostToDevice);
+          CASPAR_CUDA_CHECK(cudaMemcpy({{arg_key(fac, arg, "idx")}}, indices, num * sizeof(unsigned int),
+                    cudaMemcpyHostToDevice));
         }
 
         void {{ solver.struct_name }}::Set{{parts_to_pascal(fac.name)}}{{parts_to_pascal(arg)}}IndicesFromDevice(
             const unsigned int* const indices, size_t num) {
           indices_valid_ = false;
-          cudaSetDevice(device_id_);
+          CASPAR_CUDA_CHECK(cudaSetDevice(device_id_));
           if (num != {{num_key(fac)}}){
             throw std::runtime_error(
                 std::to_string(num)
                 + " != {{num_key(fac)}}. Use Set{{fac.name }}Num before setting indices.");
           }
-          cudaMemcpy({{arg_key(fac, arg, "idx")}}, indices, num * sizeof(unsigned int),
-                    cudaMemcpyDeviceToDevice);
+          CASPAR_CUDA_CHECK(cudaMemcpy({{arg_key(fac, arg, "idx")}}, indices, num * sizeof(unsigned int),
+                    cudaMemcpyDeviceToDevice));
         }
 
     {% endif%}

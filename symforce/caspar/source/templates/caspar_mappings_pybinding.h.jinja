@@ -10,6 +10,7 @@
 
 #include "caspar_mappings.h"
 #include "pybind_array_tools.h"
+#include "solver_tools.h"
 
 namespace caspar {
 
@@ -31,9 +32,9 @@ inline void add_casmappings_pybindings(pybind11::module_ module) {
           throw std::runtime_error(
             "The caspar data must have at least as many columns as stacked_data has rows.");
         }
-        cudaSetDevice(GetDeviceId(stacked_data));
-        {{nodetype.__name__}}StackedToCaspar(
-          As{{caslib.storage_t.capitalize()}}Ptr(stacked_data), As{{caslib.storage_t.capitalize()}}Ptr(cas_data), cas_stride, 0,  num_objects);
+        CASPAR_CUDA_CHECK(cudaSetDevice(GetDeviceId(stacked_data)));
+        CASPAR_CUDA_CHECK({{nodetype.__name__}}StackedToCaspar(
+          As{{caslib.storage_t.capitalize()}}Ptr(stacked_data), As{{caslib.storage_t.capitalize()}}Ptr(cas_data), cas_stride, 0,  num_objects));
       });
   module.def("{{camel_to_snake(nodetype.__name__)}}_caspar_to_stacked",
       [](pybind11::object cas_data, pybind11::object stacked_data) {
@@ -50,9 +51,9 @@ inline void add_casmappings_pybindings(pybind11::module_ module) {
               throw std::runtime_error(
                   "The caspar data must have at least as many columns as stacked_data has rows.");
           }
-          cudaSetDevice(GetDeviceId(cas_data));
-          {{nodetype.__name__}}CasparToStacked(
-              As{{caslib.storage_t.capitalize()}}Ptr(cas_data), As{{caslib.storage_t.capitalize()}}Ptr(stacked_data), cas_stride, 0, num_objects);
+          CASPAR_CUDA_CHECK(cudaSetDevice(GetDeviceId(cas_data)));
+          CASPAR_CUDA_CHECK({{nodetype.__name__}}CasparToStacked(
+              As{{caslib.storage_t.capitalize()}}Ptr(cas_data), As{{caslib.storage_t.capitalize()}}Ptr(stacked_data), cas_stride, 0, num_objects));
       });
   {% endfor %}
 }

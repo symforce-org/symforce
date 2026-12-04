@@ -74,16 +74,16 @@ GraphSolver::GraphSolver(const SolverParams<double>& params, size_t Matrix21_num
   }
   if (device_id_ != 0) {
     int deviceCount;
-    cudaGetDeviceCount(&deviceCount);
+    CASPAR_CUDA_CHECK(cudaGetDeviceCount(&deviceCount));
     if (deviceCount <= device_id_) {
       throw std::runtime_error("CUDA detected " + std::to_string(deviceCount) +
                                " devices, but device " + std::to_string(device_id_) +
                                " was requested (0-indexed)");
     }
   }
-  cudaSetDevice(device_id_);
+  CASPAR_CUDA_CHECK(cudaSetDevice(device_id_));
   uint8_t* origin_ptr = nullptr;
-  cudaMalloc(&origin_ptr, allocation_size_);
+  CASPAR_CUDA_CHECK(cudaMalloc(&origin_ptr, allocation_size_));
   origin_ptr_.reset(origin_ptr);
 
   size_t offset = 0;
@@ -160,13 +160,14 @@ size_t GraphSolver::get_allocation_size() {
 }
 
 SolveResult GraphSolver::solve(bool print_progress, bool verbose_logging) {
-  cudaSetDevice(device_id_);
+  CASPAR_CUDA_CHECK(cudaSetDevice(device_id_));
   SolveResult result;
   result.exit_reason = ExitReason::MAX_ITERATIONS;
   double score_best;
   double score_best_pcg;
   double diag = params_.diag_init;
-  cudaMemcpy(solver__current_diag_, &diag, sizeof(double), cudaMemcpyHostToDevice);
+  CASPAR_CUDA_CHECK(
+      cudaMemcpy(solver__current_diag_, &diag, sizeof(double), cudaMemcpyHostToDevice));
 
   double up_scale = params_.diag_scaling_up;
   double quality;
@@ -237,7 +238,8 @@ SolveResult GraphSolver::solve(bool print_progress, bool verbose_logging) {
       double scale =
           std::max(params_.diag_scaling_down, 1.0f - quality_tmp * quality_tmp * quality_tmp);
       diag = std::max(params_.diag_min, diag * scale);
-      cudaMemcpy(solver__current_diag_, &diag, sizeof(double), cudaMemcpyHostToDevice);
+      CASPAR_CUDA_CHECK(
+          cudaMemcpy(solver__current_diag_, &diag, sizeof(double), cudaMemcpyHostToDevice));
       up_scale = params_.diag_scaling_up;
       score_best = score_best_pcg;
       step_accepted = true;
@@ -250,7 +252,8 @@ SolveResult GraphSolver::solve(bool print_progress, bool verbose_logging) {
         result.exit_reason = ExitReason::CONVERGED_DIAG_EXIT;
         break;
       }
-      cudaMemcpy(solver__current_diag_, &diag, sizeof(double), cudaMemcpyHostToDevice);
+      CASPAR_CUDA_CHECK(
+          cudaMemcpy(solver__current_diag_, &diag, sizeof(double), cudaMemcpyHostToDevice));
       up_scale *= 2;
     }
     const auto t_now = std::chrono::steady_clock::now();
@@ -289,6 +292,8 @@ SolveResult GraphSolver::solve(bool print_progress, bool verbose_logging) {
     }
   }
 
+  CASPAR_CUDA_CHECK(cudaGetLastError());
+  CASPAR_CUDA_CHECK(cudaStreamSynchronize(nullptr));
   const auto t_final = std::chrono::steady_clock::now();
   result.final_score = score_best;
   result.iteration_count = solver_iter_;
@@ -422,11 +427,14 @@ double GraphSolver::GetPredDecrease() {
 }
 
 void GraphSolver::finish_indices() {
+  CASPAR_CUDA_CHECK(cudaSetDevice(device_id_));
+  CASPAR_CUDA_CHECK(cudaGetLastError());
+  CASPAR_CUDA_CHECK(cudaStreamSynchronize(nullptr));
   indices_valid_ = true;
 }
 
 void GraphSolver::SetMatrix21Num(const size_t num) {
-  cudaSetDevice(device_id_);
+  CASPAR_CUDA_CHECK(cudaSetDevice(device_id_));
   if (num > Matrix21_num_max_) {
     throw std::runtime_error(std::to_string(num) + " > Matrix21_num_max_");
   }
@@ -435,42 +443,46 @@ void GraphSolver::SetMatrix21Num(const size_t num) {
 
 void GraphSolver::SetMatrix21NodesFromStackedHost(const double* const data, const size_t offset,
                                                   const size_t num) {
-  cudaSetDevice(device_id_);
+  CASPAR_CUDA_CHECK(cudaSetDevice(device_id_));
   if (offset + num > Matrix21_num_) {
     throw std::runtime_error(std::to_string(offset + num) + " > Matrix21_num_");
   }
-  cudaMemcpy(marker__scratch_inout_, data, 2 * num * sizeof(double), cudaMemcpyHostToDevice);
-  Matrix21StackedToCaspar(marker__scratch_inout_, nodes__Matrix21__storage_current_,
-                          Matrix21_num_max_, offset, num);
+  CASPAR_CUDA_CHECK(
+      cudaMemcpy(marker__scratch_inout_, data, 2 * num * sizeof(double), cudaMemcpyHostToDevice));
+  CASPAR_CUDA_CHECK(Matrix21StackedToCaspar(
+      marker__scratch_inout_, nodes__Matrix21__storage_current_, Matrix21_num_max_, offset, num));
 }
 
 void GraphSolver::SetMatrix21NodesFromStackedDevice(const double* const data, const size_t offset,
                                                     const size_t num) {
-  cudaSetDevice(device_id_);
+  CASPAR_CUDA_CHECK(cudaSetDevice(device_id_));
   if (offset + num > Matrix21_num_) {
     throw std::runtime_error(std::to_string(offset + num) + " > Matrix21_num_");
   }
-  Matrix21StackedToCaspar(data, nodes__Matrix21__storage_current_, Matrix21_num_max_, offset, num);
+  CASPAR_CUDA_CHECK(Matrix21StackedToCaspar(data, nodes__Matrix21__storage_current_,
+                                            Matrix21_num_max_, offset, num));
 }
 
 void GraphSolver::GetMatrix21NodesToStackedHost(double* const data, const size_t offset,
                                                 const size_t num) {
-  cudaSetDevice(device_id_);
+  CASPAR_CUDA_CHECK(cudaSetDevice(device_id_));
   if (offset + num > Matrix21_num_) {
     throw std::runtime_error(std::to_string(offset + num) + " > Matrix21_num_");
   }
-  Matrix21CasparToStacked(nodes__Matrix21__storage_current_, marker__scratch_inout_,
-                          Matrix21_num_max_, offset, num);
-  cudaMemcpy(data, marker__scratch_inout_, 2 * num * sizeof(double), cudaMemcpyDeviceToHost);
+  CASPAR_CUDA_CHECK(Matrix21CasparToStacked(
+      nodes__Matrix21__storage_current_, marker__scratch_inout_, Matrix21_num_max_, offset, num));
+  CASPAR_CUDA_CHECK(
+      cudaMemcpy(data, marker__scratch_inout_, 2 * num * sizeof(double), cudaMemcpyDeviceToHost));
 }
 
 void GraphSolver::GetMatrix21NodesToStackedDevice(double* const data, const size_t offset,
                                                   const size_t num) {
-  cudaSetDevice(device_id_);
+  CASPAR_CUDA_CHECK(cudaSetDevice(device_id_));
   if (offset + num > Matrix21_num_) {
     throw std::runtime_error(std::to_string(offset + num) + " > Matrix21_num_");
   }
-  Matrix21CasparToStacked(nodes__Matrix21__storage_current_, data, Matrix21_num_max_, offset, num);
+  CASPAR_CUDA_CHECK(Matrix21CasparToStacked(nodes__Matrix21__storage_current_, data,
+                                            Matrix21_num_max_, offset, num));
 }
 
 void GraphSolver::SetRosenbrockNum(const size_t num) {
@@ -480,19 +492,19 @@ void GraphSolver::SetRosenbrockNum(const size_t num) {
   rosenbrock_num_ = num;
 }
 void GraphSolver::SetRosenbrockXIndicesFromHost(const unsigned int* const indices, size_t num) {
-  cudaSetDevice(device_id_);
+  CASPAR_CUDA_CHECK(cudaSetDevice(device_id_));
   if (num != rosenbrock_num_) {
     throw std::runtime_error(std::to_string(num) +
                              " != rosenbrock_num_. Use SetrosenbrockNum before setting indices.");
   }
-  cudaMemcpy(reinterpret_cast<unsigned int*>(marker__scratch_inout_), indices,
-             num * sizeof(unsigned int), cudaMemcpyHostToDevice);
+  CASPAR_CUDA_CHECK(cudaMemcpy(reinterpret_cast<unsigned int*>(marker__scratch_inout_), indices,
+                               num * sizeof(unsigned int), cudaMemcpyHostToDevice));
   SetRosenbrockXIndicesFromDevice(reinterpret_cast<unsigned int*>(marker__scratch_inout_), num);
 }
 
 void GraphSolver::SetRosenbrockXIndicesFromDevice(const unsigned int* const indices, size_t num) {
   indices_valid_ = false;
-  cudaSetDevice(device_id_);
+  CASPAR_CUDA_CHECK(cudaSetDevice(device_id_));
 
   if (num != rosenbrock_num_) {
     throw std::runtime_error(std::to_string(num) +
