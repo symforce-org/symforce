@@ -15,6 +15,7 @@ from pathlib import Path
 
 import argh
 
+import symforce
 from symforce import logger
 from symforce import path_util
 from symforce import typing as T
@@ -224,5 +225,6 @@ def main(benchmark: T.Optional[str] = None, out_dir: str = "benchmark_outputs") 
 
 
 if __name__ == "__main__":
+    symforce.configure_logger()
     main.__doc__ = __doc__
     argh.dispatch_command(main)

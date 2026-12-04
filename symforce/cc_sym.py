@@ -26,6 +26,7 @@ except ImportError:
     from cc_sym import *  # noqa: F403
 
 # Set log level, in case the user has set the level in python
-set_log_level(  # noqa: F405
-    _logging.getLevelName(_logger.getEffectiveLevel())
-)
+if _logger.level != _logging.NOTSET:
+    set_log_level(  # noqa: F405
+        _logging.getLevelName(_logger.level)
+    )

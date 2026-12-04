@@ -10,6 +10,8 @@ import numpy as np
 
 import symforce
 
+symforce.configure_logger()
+
 USE_DOUBLE = False  # Set USE_DOUBLE to True to have Caspar use double precision.
 symforce.set_epsilon_to_number(1e-15 if USE_DOUBLE else 1e-6)
 

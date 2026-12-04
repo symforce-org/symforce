@@ -59,7 +59,7 @@ SymForce uses the `logging <https://docs.python.org/3/library/logging.html>`_ mo
 >>> logger.warning('houston, we have a problem')
 codegen_test.test_codegen_cpp():126 WARNING -- houston, we have a problem
 
-You can configure the log level using :func:`symforce.set_log_level()` or by setting the ``SYMFORCE_LOGLEVEL`` environment variable. The default is ``logging.INFO``.
+By default ``symforce.logger`` propagates to and inherits its level from the root logger, leaving logging configuration to the application (or :func:`symforce.configure_logger()` for scripts). You can override the ``symforce`` log level with :func:`symforce.set_log_level()` or the ``SYMFORCE_LOGLEVEL`` environment variable.
 
 *************************************************
 Testing and Coverage

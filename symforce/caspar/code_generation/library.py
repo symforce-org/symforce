@@ -5,12 +5,12 @@
 
 from __future__ import annotations
 
-import logging
 import shutil
 import subprocess
 from pathlib import Path
 
 from symforce import caspar
+from symforce import logger
 from symforce import typing as T
 from symforce.caspar.memory.dtype import DType
 from symforce.ops import LieGroupOps as Ops
@@ -242,7 +242,7 @@ class CasparLibrary:
 
     def generate_kernels(self, out_dir: Path) -> None:
         for kernel in sorted(self.kernels, key=lambda k: k.name != "imu_residual_res_jac_first"):
-            logging.info(f"Generating kernel {kernel.name}")
+            logger.info(f"Generating kernel {kernel.name}")
             kernel.generate(out_dir)
 
     @staticmethod

@@ -26,17 +26,25 @@ from types import ModuleType
 # isort: split
 import logging
 
-# Create a logger with this print format
+# Create the package logger; leave root logger configuration to applications and entrypoints
 LOGGING_FORMAT = "%(module)s.%(funcName)s():%(lineno)s %(levelname)s -- %(message)s"
-logging.basicConfig(format=LOGGING_FORMAT)
 logger = logging.getLogger(__package__)
+
+
+def configure_logger(level: T.Union[int, str] = logging.INFO) -> None:
+    """
+    Configure the root logger with SymForce's default format and level.
+
+    Intended for entrypoints (binaries, scripts, tests) rather than library imports.
+    """
+    logging.basicConfig(format=LOGGING_FORMAT, level=level)
 
 
 def set_log_level(log_level: str) -> None:
     """
     Set symforce logger level.
 
-    The default is INFO, but can be set by one of:
+    By default the logger inherits the root logger's level, and can be overridden by:
 
     1) The SYMFORCE_LOGLEVEL environment variable
     2) Calling this function before any other symforce imports
@@ -44,7 +52,6 @@ def set_log_level(log_level: str) -> None:
     Args:
         log_level: {DEBUG, INFO, WARNING, ERROR, CRITICAL}
     """
-    # Set default log level
     if not hasattr(logging, log_level.upper()):
         raise RuntimeError(f'Unknown log level: "{log_level}"')
     logger.setLevel(getattr(logging, log_level.upper()))
@@ -56,8 +63,8 @@ def set_log_level(log_level: str) -> None:
         cc_sym.set_log_level(log_level)
 
 
-# Set default
-set_log_level(os.environ.get("SYMFORCE_LOGLEVEL", "INFO"))
+if "SYMFORCE_LOGLEVEL" in os.environ:
+    set_log_level(os.environ["SYMFORCE_LOGLEVEL"])
 
 # -------------------------------------------------------------------------------------------------
 # Version

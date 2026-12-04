@@ -219,6 +219,7 @@ def generate_odometry_residual_code(
 
 
 if __name__ == "__main__":
+    symforce.configure_logger()
     main()
 
     # Uncomment this to print generated C++ code

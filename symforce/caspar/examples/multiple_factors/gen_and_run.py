@@ -3,14 +3,14 @@
 # This source code is under the Apache 2.0 license found in the LICENSE file.
 # ----------------------------------------------------------------------------
 
-import logging
 from pathlib import Path
 
 import numpy as np
 import torch
 
-logging.basicConfig(level=logging.INFO)
 import symforce
+
+symforce.configure_logger()
 
 USE_DOUBLE = False  # Set USE_DOUBLE to True to have Caspar use double precision.
 symforce.set_epsilon_to_number(1e-15 if USE_DOUBLE else 1e-6)

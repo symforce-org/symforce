@@ -13,6 +13,7 @@ from pathlib import Path
 
 import numpy as np
 
+import symforce
 import symforce.symbolic as sf
 from symforce import logger
 from symforce import python_util
@@ -60,6 +61,7 @@ class SymforceTestCaseMixin(unittest.TestCase):
         """
         Call this to run all tests in scope.
         """
+        symforce.configure_logger()
         SymforceTestCaseMixin.should_update()
         unittest.main(*args, **kwargs)
 

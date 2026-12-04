@@ -40,6 +40,7 @@ def example_kernel(
 
 
 if __name__ == "__main__":
+    symforce.configure_logger()
     out_dir = Path(__file__).resolve().parent / "generated"
     caslib.generate(out_dir)
     caslib.compile(out_dir)
