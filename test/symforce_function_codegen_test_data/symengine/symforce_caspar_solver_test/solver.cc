@@ -52,6 +52,7 @@ GraphSolver::GraphSolver(const SolverParams<double>& params, size_t Matrix21_num
                          size_t rosenbrock_num_max, int device_id)
     : params_(params),
       device_id_(device_id),
+      origin_ptr_(nullptr, CudaDeleter{device_id}),
       Matrix21_num_(Matrix21_num_max),
       Matrix21_num_max_(Matrix21_num_max),
       rosenbrock_num_(rosenbrock_num_max),
@@ -81,68 +82,73 @@ GraphSolver::GraphSolver(const SolverParams<double>& params, size_t Matrix21_num
     }
   }
   cudaSetDevice(device_id_);
-  cudaMalloc(&origin_ptr_, allocation_size_);
+  uint8_t* origin_ptr = nullptr;
+  cudaMalloc(&origin_ptr, allocation_size_);
+  origin_ptr_.reset(origin_ptr);
 
   size_t offset = 0;
-  marker__start_ = assign_and_increment<double>(origin_ptr_, offset, 0 * 0, 4);
+  marker__start_ = assign_and_increment<double>(origin_ptr_.get(), offset, 0 * 0, 4);
   nodes__Matrix21__storage_current_ =
-      assign_and_increment<double>(origin_ptr_, offset, 2 * Matrix21_num_, 4);
+      assign_and_increment<double>(origin_ptr_.get(), offset, 2 * Matrix21_num_, 4);
   nodes__Matrix21__storage_check_ =
-      assign_and_increment<double>(origin_ptr_, offset, 2 * Matrix21_num_, 4);
+      assign_and_increment<double>(origin_ptr_.get(), offset, 2 * Matrix21_num_, 4);
   nodes__Matrix21__storage_new_best_ =
-      assign_and_increment<double>(origin_ptr_, offset, 2 * Matrix21_num_, 4);
+      assign_and_increment<double>(origin_ptr_.get(), offset, 2 * Matrix21_num_, 4);
   facs__rosenbrock__args__x__idx_shared_ =
-      assign_and_increment<SharedIndex>(origin_ptr_, offset, 1 * rosenbrock_num_, 4);
-  marker__scratch_inout_ = assign_and_increment<double>(origin_ptr_, offset, 0 * 0, 4);
+      assign_and_increment<SharedIndex>(origin_ptr_.get(), offset, 1 * rosenbrock_num_, 4);
+  marker__scratch_inout_ = assign_and_increment<double>(origin_ptr_.get(), offset, 0 * 0, 4);
   facs__rosenbrock__res_ =
-      assign_and_increment<double>(origin_ptr_, offset, 2 * rosenbrock_num_, 4);
+      assign_and_increment<double>(origin_ptr_.get(), offset, 2 * rosenbrock_num_, 4);
   facs__rosenbrock__args__x__jac_ =
-      assign_and_increment<double>(origin_ptr_, offset, 1 * rosenbrock_num_, 4);
-  nodes__Matrix21__z_ = assign_and_increment<double>(origin_ptr_, offset, 2 * Matrix21_num_, 4);
-  nodes__Matrix21__z_end__ = assign_and_increment<double>(origin_ptr_, offset, 0 * 0, 4);
-  nodes__Matrix21__p_ = assign_and_increment<double>(origin_ptr_, offset, 2 * Matrix21_num_, 4);
-  nodes__Matrix21__p_end__ = assign_and_increment<double>(origin_ptr_, offset, 0 * 0, 4);
-  nodes__Matrix21__step_ = assign_and_increment<double>(origin_ptr_, offset, 2 * Matrix21_num_, 4);
-  nodes__Matrix21__step_end__ = assign_and_increment<double>(origin_ptr_, offset, 0 * 0, 4);
-  marker__w_start_ = assign_and_increment<double>(origin_ptr_, offset, 0 * 0, 4);
-  nodes__Matrix21__w_ = assign_and_increment<double>(origin_ptr_, offset, 2 * Matrix21_num_, 4);
-  marker__w_end_ = assign_and_increment<double>(origin_ptr_, offset, 0 * 0, 1);
-  marker__r_0_start_ = assign_and_increment<double>(origin_ptr_, offset, 0 * 0, 4);
-  nodes__Matrix21__r_0_ = assign_and_increment<double>(origin_ptr_, offset, 2 * Matrix21_num_, 4);
-  marker__r_0_end_ = assign_and_increment<double>(origin_ptr_, offset, 0 * 0, 4);
-  marker__r_k_start_ = assign_and_increment<double>(origin_ptr_, offset, 0 * 0, 4);
-  nodes__Matrix21__r_k_ = assign_and_increment<double>(origin_ptr_, offset, 2 * Matrix21_num_, 4);
-  marker__r_k_end_ = assign_and_increment<double>(origin_ptr_, offset, 0 * 0, 4);
-  marker__Mp_start_ = assign_and_increment<double>(origin_ptr_, offset, 0 * 0, 4);
-  nodes__Matrix21__Mp_ = assign_and_increment<double>(origin_ptr_, offset, 2 * Matrix21_num_, 4);
-  marker__Mp_end_ = assign_and_increment<double>(origin_ptr_, offset, 0 * 0, 4);
-  marker__precond_start_ = assign_and_increment<double>(origin_ptr_, offset, 0 * 0, 4);
+      assign_and_increment<double>(origin_ptr_.get(), offset, 1 * rosenbrock_num_, 4);
+  nodes__Matrix21__z_ =
+      assign_and_increment<double>(origin_ptr_.get(), offset, 2 * Matrix21_num_, 4);
+  nodes__Matrix21__z_end__ = assign_and_increment<double>(origin_ptr_.get(), offset, 0 * 0, 4);
+  nodes__Matrix21__p_ =
+      assign_and_increment<double>(origin_ptr_.get(), offset, 2 * Matrix21_num_, 4);
+  nodes__Matrix21__p_end__ = assign_and_increment<double>(origin_ptr_.get(), offset, 0 * 0, 4);
+  nodes__Matrix21__step_ =
+      assign_and_increment<double>(origin_ptr_.get(), offset, 2 * Matrix21_num_, 4);
+  nodes__Matrix21__step_end__ = assign_and_increment<double>(origin_ptr_.get(), offset, 0 * 0, 4);
+  marker__w_start_ = assign_and_increment<double>(origin_ptr_.get(), offset, 0 * 0, 4);
+  nodes__Matrix21__w_ =
+      assign_and_increment<double>(origin_ptr_.get(), offset, 2 * Matrix21_num_, 4);
+  marker__w_end_ = assign_and_increment<double>(origin_ptr_.get(), offset, 0 * 0, 1);
+  marker__r_0_start_ = assign_and_increment<double>(origin_ptr_.get(), offset, 0 * 0, 4);
+  nodes__Matrix21__r_0_ =
+      assign_and_increment<double>(origin_ptr_.get(), offset, 2 * Matrix21_num_, 4);
+  marker__r_0_end_ = assign_and_increment<double>(origin_ptr_.get(), offset, 0 * 0, 4);
+  marker__r_k_start_ = assign_and_increment<double>(origin_ptr_.get(), offset, 0 * 0, 4);
+  nodes__Matrix21__r_k_ =
+      assign_and_increment<double>(origin_ptr_.get(), offset, 2 * Matrix21_num_, 4);
+  marker__r_k_end_ = assign_and_increment<double>(origin_ptr_.get(), offset, 0 * 0, 4);
+  marker__Mp_start_ = assign_and_increment<double>(origin_ptr_.get(), offset, 0 * 0, 4);
+  nodes__Matrix21__Mp_ =
+      assign_and_increment<double>(origin_ptr_.get(), offset, 2 * Matrix21_num_, 4);
+  marker__Mp_end_ = assign_and_increment<double>(origin_ptr_.get(), offset, 0 * 0, 4);
+  marker__precond_start_ = assign_and_increment<double>(origin_ptr_.get(), offset, 0 * 0, 4);
   nodes__Matrix21__precond_diag_ =
-      assign_and_increment<double>(origin_ptr_, offset, 2 * Matrix21_num_, 4);
+      assign_and_increment<double>(origin_ptr_.get(), offset, 2 * Matrix21_num_, 4);
   nodes__Matrix21__precond_tril_ =
-      assign_and_increment<double>(origin_ptr_, offset, 1 * Matrix21_num_, 4);
-  marker__precond_end_ = assign_and_increment<double>(origin_ptr_, offset, 0 * 0, 1);
-  marker__jp_start_ = assign_and_increment<double>(origin_ptr_, offset, 0 * 0, 4);
-  facs__rosenbrock__jp_ = assign_and_increment<double>(origin_ptr_, offset, 2 * rosenbrock_num_, 4);
-  marker__jp_end_ = assign_and_increment<double>(origin_ptr_, offset, 0 * 0, 1);
-  solver__current_diag_ = assign_and_increment<double>(origin_ptr_, offset, 1 * 1, 1);
-  solver__alpha_numerator_ = assign_and_increment<double>(origin_ptr_, offset, 1 * 1, 1);
-  solver__alpha_denominator_ = assign_and_increment<double>(origin_ptr_, offset, 1 * 1, 1);
-  solver__alpha_ = assign_and_increment<double>(origin_ptr_, offset, 1 * 1, 1);
-  solver__neg_alpha_ = assign_and_increment<double>(origin_ptr_, offset, 1 * 1, 1);
-  solver__beta_numerator_ = assign_and_increment<double>(origin_ptr_, offset, 1 * 1, 1);
-  solver__beta_ = assign_and_increment<double>(origin_ptr_, offset, 1 * 1, 1);
-  solver__r_0_norm2_tot_ = assign_and_increment<double>(origin_ptr_, offset, 1 * 1, 1);
-  solver__r_kp1_norm2_tot_ = assign_and_increment<double>(origin_ptr_, offset, 1 * 1, 1);
-  solver__pred_decrease_tot_ = assign_and_increment<double>(origin_ptr_, offset, 1 * 1, 1);
-  solver__res_tot_ = assign_and_increment<double>(origin_ptr_, offset, 1 * 1, 1);
+      assign_and_increment<double>(origin_ptr_.get(), offset, 1 * Matrix21_num_, 4);
+  marker__precond_end_ = assign_and_increment<double>(origin_ptr_.get(), offset, 0 * 0, 1);
+  marker__jp_start_ = assign_and_increment<double>(origin_ptr_.get(), offset, 0 * 0, 4);
+  facs__rosenbrock__jp_ =
+      assign_and_increment<double>(origin_ptr_.get(), offset, 2 * rosenbrock_num_, 4);
+  marker__jp_end_ = assign_and_increment<double>(origin_ptr_.get(), offset, 0 * 0, 1);
+  solver__current_diag_ = assign_and_increment<double>(origin_ptr_.get(), offset, 1 * 1, 1);
+  solver__alpha_numerator_ = assign_and_increment<double>(origin_ptr_.get(), offset, 1 * 1, 1);
+  solver__alpha_denominator_ = assign_and_increment<double>(origin_ptr_.get(), offset, 1 * 1, 1);
+  solver__alpha_ = assign_and_increment<double>(origin_ptr_.get(), offset, 1 * 1, 1);
+  solver__neg_alpha_ = assign_and_increment<double>(origin_ptr_.get(), offset, 1 * 1, 1);
+  solver__beta_numerator_ = assign_and_increment<double>(origin_ptr_.get(), offset, 1 * 1, 1);
+  solver__beta_ = assign_and_increment<double>(origin_ptr_.get(), offset, 1 * 1, 1);
+  solver__r_0_norm2_tot_ = assign_and_increment<double>(origin_ptr_.get(), offset, 1 * 1, 1);
+  solver__r_kp1_norm2_tot_ = assign_and_increment<double>(origin_ptr_.get(), offset, 1 * 1, 1);
+  solver__pred_decrease_tot_ = assign_and_increment<double>(origin_ptr_.get(), offset, 1 * 1, 1);
+  solver__res_tot_ = assign_and_increment<double>(origin_ptr_.get(), offset, 1 * 1, 1);
 
   scratch_inout_size_ = offset;  // sorting, sum,
-}
-
-GraphSolver::~GraphSolver() {
-  cudaSetDevice(device_id_);
-  cudaFree(origin_ptr_);
 }
 
 void GraphSolver::set_params(const SolverParams<double>& params) {

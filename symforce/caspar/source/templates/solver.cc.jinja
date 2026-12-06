@@ -74,6 +74,7 @@ namespace caspar {
     )
     : params_(params),
       device_id_(device_id),
+      origin_ptr_(nullptr, CudaDeleter{device_id}),
       {% for thing in solver.size_contributors %}
       {{num_key(thing)}}({{num_arg_key(thing)}}),
       {{num_max_key(thing)}}({{num_arg_key(thing)}}){{ ", " if not loop.last else "" }}
@@ -104,20 +105,17 @@ namespace caspar {
     }
   }
   cudaSetDevice(device_id_);
-  cudaMalloc(&origin_ptr_, allocation_size_);
+  uint8_t* origin_ptr = nullptr;
+  cudaMalloc(&origin_ptr, allocation_size_);
+  origin_ptr_.reset(origin_ptr);
 
   size_t offset = 0;
   {% for name, field in solver.fields.items() %}
   {{name}} = assign_and_increment<{{field.dtype}}>(
-      origin_ptr_, offset, {{field.dim_real}} * {{field.num_key}}, {{field.alignment}});
+      origin_ptr_.get(), offset, {{field.dim_real}} * {{field.num_key}}, {{field.alignment}});
   {% endfor %}
 
   scratch_inout_size_ = offset;  // sorting, sum,
-}
-
-{{ solver.struct_name }}::~{{ solver.struct_name }}(){
-  cudaSetDevice(device_id_);
-  cudaFree(origin_ptr_);
 }
 
 void {{ solver.struct_name }}::set_params(const SolverParams<double> &params){

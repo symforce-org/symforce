@@ -86,6 +86,7 @@ GraphSolver::GraphSolver(const SolverParams<double>& params, size_t ChainA_num_m
                          size_t chain_b_prior_num_max, size_t chain_coupling_num_max, int device_id)
     : params_(params),
       device_id_(device_id),
+      origin_ptr_(nullptr, CudaDeleter{device_id}),
       ChainA_num_(ChainA_num_max),
       ChainA_num_max_(ChainA_num_max),
       ChainB_num_(ChainB_num_max),
@@ -125,151 +126,152 @@ GraphSolver::GraphSolver(const SolverParams<double>& params, size_t ChainA_num_m
     }
   }
   cudaSetDevice(device_id_);
-  cudaMalloc(&origin_ptr_, allocation_size_);
+  uint8_t* origin_ptr = nullptr;
+  cudaMalloc(&origin_ptr, allocation_size_);
+  origin_ptr_.reset(origin_ptr);
 
   size_t offset = 0;
-  marker__start_ = assign_and_increment<double>(origin_ptr_, offset, 0 * 0, 4);
+  marker__start_ = assign_and_increment<double>(origin_ptr_.get(), offset, 0 * 0, 4);
   nodes__ChainA__storage_current_ =
-      assign_and_increment<double>(origin_ptr_, offset, 2 * ChainA_num_, 4);
+      assign_and_increment<double>(origin_ptr_.get(), offset, 2 * ChainA_num_, 4);
   nodes__ChainA__storage_check_ =
-      assign_and_increment<double>(origin_ptr_, offset, 2 * ChainA_num_, 4);
+      assign_and_increment<double>(origin_ptr_.get(), offset, 2 * ChainA_num_, 4);
   nodes__ChainA__storage_new_best_ =
-      assign_and_increment<double>(origin_ptr_, offset, 2 * ChainA_num_, 4);
+      assign_and_increment<double>(origin_ptr_.get(), offset, 2 * ChainA_num_, 4);
   nodes__ChainB__storage_current_ =
-      assign_and_increment<double>(origin_ptr_, offset, 4 * ChainB_num_, 4);
+      assign_and_increment<double>(origin_ptr_.get(), offset, 4 * ChainB_num_, 4);
   nodes__ChainB__storage_check_ =
-      assign_and_increment<double>(origin_ptr_, offset, 4 * ChainB_num_, 4);
+      assign_and_increment<double>(origin_ptr_.get(), offset, 4 * ChainB_num_, 4);
   nodes__ChainB__storage_new_best_ =
-      assign_and_increment<double>(origin_ptr_, offset, 4 * ChainB_num_, 4);
+      assign_and_increment<double>(origin_ptr_.get(), offset, 4 * ChainB_num_, 4);
   facs__chain_a_link__args__a__idx_shared_ =
-      assign_and_increment<SharedIndex>(origin_ptr_, offset, 1 * chain_a_link_num_, 4);
+      assign_and_increment<SharedIndex>(origin_ptr_.get(), offset, 1 * chain_a_link_num_, 4);
   facs__chain_a_link__args__weight__data_ =
-      assign_and_increment<double>(origin_ptr_, offset, 4 * chain_a_link_num_, 4);
+      assign_and_increment<double>(origin_ptr_.get(), offset, 4 * chain_a_link_num_, 4);
   facs__chain_a_link__args__offset__data_ =
-      assign_and_increment<double>(origin_ptr_, offset, 2 * chain_a_link_num_, 4);
+      assign_and_increment<double>(origin_ptr_.get(), offset, 2 * chain_a_link_num_, 4);
   facs__chain_a_prior__args__a__idx_shared_ =
-      assign_and_increment<SharedIndex>(origin_ptr_, offset, 1 * chain_a_prior_num_, 4);
+      assign_and_increment<SharedIndex>(origin_ptr_.get(), offset, 1 * chain_a_prior_num_, 4);
   facs__chain_a_prior__args__target__data_ =
-      assign_and_increment<double>(origin_ptr_, offset, 2 * chain_a_prior_num_, 4);
+      assign_and_increment<double>(origin_ptr_.get(), offset, 2 * chain_a_prior_num_, 4);
   facs__chain_b_link__args__b__idx_shared_ =
-      assign_and_increment<SharedIndex>(origin_ptr_, offset, 1 * chain_b_link_num_, 4);
+      assign_and_increment<SharedIndex>(origin_ptr_.get(), offset, 1 * chain_b_link_num_, 4);
   facs__chain_b_link__args__weight__data_ =
-      assign_and_increment<double>(origin_ptr_, offset, 9 * chain_b_link_num_, 4);
+      assign_and_increment<double>(origin_ptr_.get(), offset, 9 * chain_b_link_num_, 4);
   facs__chain_b_link__args__offset__data_ =
-      assign_and_increment<double>(origin_ptr_, offset, 4 * chain_b_link_num_, 4);
+      assign_and_increment<double>(origin_ptr_.get(), offset, 4 * chain_b_link_num_, 4);
   facs__chain_b_prior__args__b__idx_shared_ =
-      assign_and_increment<SharedIndex>(origin_ptr_, offset, 1 * chain_b_prior_num_, 4);
+      assign_and_increment<SharedIndex>(origin_ptr_.get(), offset, 1 * chain_b_prior_num_, 4);
   facs__chain_b_prior__args__target__data_ =
-      assign_and_increment<double>(origin_ptr_, offset, 4 * chain_b_prior_num_, 4);
+      assign_and_increment<double>(origin_ptr_.get(), offset, 4 * chain_b_prior_num_, 4);
   facs__chain_coupling__args__a__idx_shared_ =
-      assign_and_increment<SharedIndex>(origin_ptr_, offset, 1 * chain_coupling_num_, 4);
+      assign_and_increment<SharedIndex>(origin_ptr_.get(), offset, 1 * chain_coupling_num_, 4);
   facs__chain_coupling__args__b__idx_shared_ =
-      assign_and_increment<SharedIndex>(origin_ptr_, offset, 1 * chain_coupling_num_, 4);
+      assign_and_increment<SharedIndex>(origin_ptr_.get(), offset, 1 * chain_coupling_num_, 4);
   facs__chain_coupling__args__weight__data_ =
-      assign_and_increment<double>(origin_ptr_, offset, 6 * chain_coupling_num_, 4);
+      assign_and_increment<double>(origin_ptr_.get(), offset, 6 * chain_coupling_num_, 4);
   facs__chain_coupling__args__offset__data_ =
-      assign_and_increment<double>(origin_ptr_, offset, 2 * chain_coupling_num_, 4);
-  marker__scratch_inout_ = assign_and_increment<double>(origin_ptr_, offset, 0 * 0, 4);
+      assign_and_increment<double>(origin_ptr_.get(), offset, 2 * chain_coupling_num_, 4);
+  marker__scratch_inout_ = assign_and_increment<double>(origin_ptr_.get(), offset, 0 * 0, 4);
   facs__chain_a_link__res_ =
-      assign_and_increment<double>(origin_ptr_, offset, 2 * chain_a_link_num_, 4);
+      assign_and_increment<double>(origin_ptr_.get(), offset, 2 * chain_a_link_num_, 4);
   facs__chain_a_prior__res_ =
-      assign_and_increment<double>(origin_ptr_, offset, 2 * chain_a_prior_num_, 4);
+      assign_and_increment<double>(origin_ptr_.get(), offset, 2 * chain_a_prior_num_, 4);
   facs__chain_b_link__res_ =
-      assign_and_increment<double>(origin_ptr_, offset, 4 * chain_b_link_num_, 4);
+      assign_and_increment<double>(origin_ptr_.get(), offset, 4 * chain_b_link_num_, 4);
   facs__chain_b_prior__res_ =
-      assign_and_increment<double>(origin_ptr_, offset, 4 * chain_b_prior_num_, 4);
+      assign_and_increment<double>(origin_ptr_.get(), offset, 4 * chain_b_prior_num_, 4);
   facs__chain_coupling__res_ =
-      assign_and_increment<double>(origin_ptr_, offset, 2 * chain_coupling_num_, 4);
+      assign_and_increment<double>(origin_ptr_.get(), offset, 2 * chain_coupling_num_, 4);
   facs__chain_a_link__args__a__jac_first_ =
-      assign_and_increment<double>(origin_ptr_, offset, 4 * chain_a_link_num_, 4);
+      assign_and_increment<double>(origin_ptr_.get(), offset, 4 * chain_a_link_num_, 4);
   facs__chain_a_link__args__a__jac_second_ =
-      assign_and_increment<double>(origin_ptr_, offset, 4 * chain_a_link_num_, 4);
-  nodes__ChainA__tridig_U_ = assign_and_increment<double>(origin_ptr_, offset, 4 * ChainA_num_, 4);
+      assign_and_increment<double>(origin_ptr_.get(), offset, 4 * chain_a_link_num_, 4);
+  nodes__ChainA__tridig_U_ =
+      assign_and_increment<double>(origin_ptr_.get(), offset, 4 * ChainA_num_, 4);
   facs__chain_a_prior__args__a__jac_ =
-      assign_and_increment<double>(origin_ptr_, offset, 0 * chain_a_prior_num_, 4);
+      assign_and_increment<double>(origin_ptr_.get(), offset, 0 * chain_a_prior_num_, 4);
   facs__chain_b_link__args__b__jac_first_ =
-      assign_and_increment<double>(origin_ptr_, offset, 9 * chain_b_link_num_, 4);
+      assign_and_increment<double>(origin_ptr_.get(), offset, 9 * chain_b_link_num_, 4);
   facs__chain_b_link__args__b__jac_second_ =
-      assign_and_increment<double>(origin_ptr_, offset, 9 * chain_b_link_num_, 4);
-  nodes__ChainB__tridig_U_ = assign_and_increment<double>(origin_ptr_, offset, 9 * ChainB_num_, 4);
+      assign_and_increment<double>(origin_ptr_.get(), offset, 9 * chain_b_link_num_, 4);
+  nodes__ChainB__tridig_U_ =
+      assign_and_increment<double>(origin_ptr_.get(), offset, 9 * ChainB_num_, 4);
   facs__chain_b_prior__args__b__jac_ =
-      assign_and_increment<double>(origin_ptr_, offset, 0 * chain_b_prior_num_, 4);
+      assign_and_increment<double>(origin_ptr_.get(), offset, 0 * chain_b_prior_num_, 4);
   facs__chain_coupling__args__a__jac_ =
-      assign_and_increment<double>(origin_ptr_, offset, 0 * chain_coupling_num_, 4);
+      assign_and_increment<double>(origin_ptr_.get(), offset, 0 * chain_coupling_num_, 4);
   facs__chain_coupling__args__b__jac_ =
-      assign_and_increment<double>(origin_ptr_, offset, 6 * chain_coupling_num_, 4);
-  nodes__ChainA__z_ = assign_and_increment<double>(origin_ptr_, offset, 2 * ChainA_num_, 4);
-  nodes__ChainA__z_end__ = assign_and_increment<double>(origin_ptr_, offset, 0 * 0, 4);
-  nodes__ChainB__z_ = assign_and_increment<double>(origin_ptr_, offset, 4 * ChainB_num_, 4);
-  nodes__ChainB__z_end__ = assign_and_increment<double>(origin_ptr_, offset, 0 * 0, 4);
-  nodes__ChainA__p_ = assign_and_increment<double>(origin_ptr_, offset, 2 * ChainA_num_, 4);
-  nodes__ChainA__p_end__ = assign_and_increment<double>(origin_ptr_, offset, 0 * 0, 4);
-  nodes__ChainB__p_ = assign_and_increment<double>(origin_ptr_, offset, 4 * ChainB_num_, 4);
-  nodes__ChainB__p_end__ = assign_and_increment<double>(origin_ptr_, offset, 0 * 0, 4);
-  nodes__ChainA__step_ = assign_and_increment<double>(origin_ptr_, offset, 2 * ChainA_num_, 4);
-  nodes__ChainA__step_end__ = assign_and_increment<double>(origin_ptr_, offset, 0 * 0, 4);
-  nodes__ChainB__step_ = assign_and_increment<double>(origin_ptr_, offset, 4 * ChainB_num_, 4);
-  nodes__ChainB__step_end__ = assign_and_increment<double>(origin_ptr_, offset, 0 * 0, 4);
-  marker__w_start_ = assign_and_increment<double>(origin_ptr_, offset, 0 * 0, 4);
-  nodes__ChainA__w_ = assign_and_increment<double>(origin_ptr_, offset, 2 * ChainA_num_, 4);
-  nodes__ChainB__w_ = assign_and_increment<double>(origin_ptr_, offset, 4 * ChainB_num_, 4);
-  marker__w_end_ = assign_and_increment<double>(origin_ptr_, offset, 0 * 0, 1);
-  marker__r_0_start_ = assign_and_increment<double>(origin_ptr_, offset, 0 * 0, 4);
-  nodes__ChainA__r_0_ = assign_and_increment<double>(origin_ptr_, offset, 2 * ChainA_num_, 4);
-  nodes__ChainB__r_0_ = assign_and_increment<double>(origin_ptr_, offset, 4 * ChainB_num_, 4);
-  marker__r_0_end_ = assign_and_increment<double>(origin_ptr_, offset, 0 * 0, 4);
-  marker__r_k_start_ = assign_and_increment<double>(origin_ptr_, offset, 0 * 0, 4);
-  nodes__ChainA__r_k_ = assign_and_increment<double>(origin_ptr_, offset, 2 * ChainA_num_, 4);
-  nodes__ChainB__r_k_ = assign_and_increment<double>(origin_ptr_, offset, 4 * ChainB_num_, 4);
-  marker__r_k_end_ = assign_and_increment<double>(origin_ptr_, offset, 0 * 0, 4);
-  marker__Mp_start_ = assign_and_increment<double>(origin_ptr_, offset, 0 * 0, 4);
-  nodes__ChainA__Mp_ = assign_and_increment<double>(origin_ptr_, offset, 2 * ChainA_num_, 4);
-  nodes__ChainB__Mp_ = assign_and_increment<double>(origin_ptr_, offset, 4 * ChainB_num_, 4);
-  marker__Mp_end_ = assign_and_increment<double>(origin_ptr_, offset, 0 * 0, 4);
-  marker__precond_start_ = assign_and_increment<double>(origin_ptr_, offset, 0 * 0, 4);
+      assign_and_increment<double>(origin_ptr_.get(), offset, 6 * chain_coupling_num_, 4);
+  nodes__ChainA__z_ = assign_and_increment<double>(origin_ptr_.get(), offset, 2 * ChainA_num_, 4);
+  nodes__ChainA__z_end__ = assign_and_increment<double>(origin_ptr_.get(), offset, 0 * 0, 4);
+  nodes__ChainB__z_ = assign_and_increment<double>(origin_ptr_.get(), offset, 4 * ChainB_num_, 4);
+  nodes__ChainB__z_end__ = assign_and_increment<double>(origin_ptr_.get(), offset, 0 * 0, 4);
+  nodes__ChainA__p_ = assign_and_increment<double>(origin_ptr_.get(), offset, 2 * ChainA_num_, 4);
+  nodes__ChainA__p_end__ = assign_and_increment<double>(origin_ptr_.get(), offset, 0 * 0, 4);
+  nodes__ChainB__p_ = assign_and_increment<double>(origin_ptr_.get(), offset, 4 * ChainB_num_, 4);
+  nodes__ChainB__p_end__ = assign_and_increment<double>(origin_ptr_.get(), offset, 0 * 0, 4);
+  nodes__ChainA__step_ =
+      assign_and_increment<double>(origin_ptr_.get(), offset, 2 * ChainA_num_, 4);
+  nodes__ChainA__step_end__ = assign_and_increment<double>(origin_ptr_.get(), offset, 0 * 0, 4);
+  nodes__ChainB__step_ =
+      assign_and_increment<double>(origin_ptr_.get(), offset, 4 * ChainB_num_, 4);
+  nodes__ChainB__step_end__ = assign_and_increment<double>(origin_ptr_.get(), offset, 0 * 0, 4);
+  marker__w_start_ = assign_and_increment<double>(origin_ptr_.get(), offset, 0 * 0, 4);
+  nodes__ChainA__w_ = assign_and_increment<double>(origin_ptr_.get(), offset, 2 * ChainA_num_, 4);
+  nodes__ChainB__w_ = assign_and_increment<double>(origin_ptr_.get(), offset, 4 * ChainB_num_, 4);
+  marker__w_end_ = assign_and_increment<double>(origin_ptr_.get(), offset, 0 * 0, 1);
+  marker__r_0_start_ = assign_and_increment<double>(origin_ptr_.get(), offset, 0 * 0, 4);
+  nodes__ChainA__r_0_ = assign_and_increment<double>(origin_ptr_.get(), offset, 2 * ChainA_num_, 4);
+  nodes__ChainB__r_0_ = assign_and_increment<double>(origin_ptr_.get(), offset, 4 * ChainB_num_, 4);
+  marker__r_0_end_ = assign_and_increment<double>(origin_ptr_.get(), offset, 0 * 0, 4);
+  marker__r_k_start_ = assign_and_increment<double>(origin_ptr_.get(), offset, 0 * 0, 4);
+  nodes__ChainA__r_k_ = assign_and_increment<double>(origin_ptr_.get(), offset, 2 * ChainA_num_, 4);
+  nodes__ChainB__r_k_ = assign_and_increment<double>(origin_ptr_.get(), offset, 4 * ChainB_num_, 4);
+  marker__r_k_end_ = assign_and_increment<double>(origin_ptr_.get(), offset, 0 * 0, 4);
+  marker__Mp_start_ = assign_and_increment<double>(origin_ptr_.get(), offset, 0 * 0, 4);
+  nodes__ChainA__Mp_ = assign_and_increment<double>(origin_ptr_.get(), offset, 2 * ChainA_num_, 4);
+  nodes__ChainB__Mp_ = assign_and_increment<double>(origin_ptr_.get(), offset, 4 * ChainB_num_, 4);
+  marker__Mp_end_ = assign_and_increment<double>(origin_ptr_.get(), offset, 0 * 0, 4);
+  marker__precond_start_ = assign_and_increment<double>(origin_ptr_.get(), offset, 0 * 0, 4);
   nodes__ChainA__precond_diag_ =
-      assign_and_increment<double>(origin_ptr_, offset, 2 * ChainA_num_, 4);
+      assign_and_increment<double>(origin_ptr_.get(), offset, 2 * ChainA_num_, 4);
   nodes__ChainA__precond_tril_ =
-      assign_and_increment<double>(origin_ptr_, offset, 1 * ChainA_num_, 4);
+      assign_and_increment<double>(origin_ptr_.get(), offset, 1 * ChainA_num_, 4);
   nodes__ChainB__precond_diag_ =
-      assign_and_increment<double>(origin_ptr_, offset, 4 * ChainB_num_, 4);
+      assign_and_increment<double>(origin_ptr_.get(), offset, 4 * ChainB_num_, 4);
   nodes__ChainB__precond_tril_ =
-      assign_and_increment<double>(origin_ptr_, offset, 4 * ChainB_num_, 4);
-  marker__precond_end_ = assign_and_increment<double>(origin_ptr_, offset, 0 * 0, 1);
-  marker__jp_start_ = assign_and_increment<double>(origin_ptr_, offset, 0 * 0, 4);
+      assign_and_increment<double>(origin_ptr_.get(), offset, 4 * ChainB_num_, 4);
+  marker__precond_end_ = assign_and_increment<double>(origin_ptr_.get(), offset, 0 * 0, 1);
+  marker__jp_start_ = assign_and_increment<double>(origin_ptr_.get(), offset, 0 * 0, 4);
   facs__chain_a_link__jp_ =
-      assign_and_increment<double>(origin_ptr_, offset, 2 * chain_a_link_num_, 4);
+      assign_and_increment<double>(origin_ptr_.get(), offset, 2 * chain_a_link_num_, 4);
   facs__chain_a_prior__jp_ =
-      assign_and_increment<double>(origin_ptr_, offset, 2 * chain_a_prior_num_, 4);
+      assign_and_increment<double>(origin_ptr_.get(), offset, 2 * chain_a_prior_num_, 4);
   facs__chain_b_link__jp_ =
-      assign_and_increment<double>(origin_ptr_, offset, 4 * chain_b_link_num_, 4);
+      assign_and_increment<double>(origin_ptr_.get(), offset, 4 * chain_b_link_num_, 4);
   facs__chain_b_prior__jp_ =
-      assign_and_increment<double>(origin_ptr_, offset, 4 * chain_b_prior_num_, 4);
+      assign_and_increment<double>(origin_ptr_.get(), offset, 4 * chain_b_prior_num_, 4);
   facs__chain_coupling__jp_ =
-      assign_and_increment<double>(origin_ptr_, offset, 2 * chain_coupling_num_, 4);
-  marker__jp_end_ = assign_and_increment<double>(origin_ptr_, offset, 0 * 0, 1);
-  solver__current_diag_ = assign_and_increment<double>(origin_ptr_, offset, 1 * 1, 1);
-  solver__alpha_numerator_ = assign_and_increment<double>(origin_ptr_, offset, 1 * 1, 1);
-  solver__alpha_denominator_ = assign_and_increment<double>(origin_ptr_, offset, 1 * 1, 1);
-  solver__alpha_ = assign_and_increment<double>(origin_ptr_, offset, 1 * 1, 1);
-  solver__neg_alpha_ = assign_and_increment<double>(origin_ptr_, offset, 1 * 1, 1);
-  solver__beta_numerator_ = assign_and_increment<double>(origin_ptr_, offset, 1 * 1, 1);
-  solver__beta_ = assign_and_increment<double>(origin_ptr_, offset, 1 * 1, 1);
-  solver__r_0_norm2_tot_ = assign_and_increment<double>(origin_ptr_, offset, 1 * 1, 1);
-  solver__r_kp1_norm2_tot_ = assign_and_increment<double>(origin_ptr_, offset, 1 * 1, 1);
-  solver__pred_decrease_tot_ = assign_and_increment<double>(origin_ptr_, offset, 1 * 1, 1);
-  solver__res_tot_ = assign_and_increment<double>(origin_ptr_, offset, 1 * 1, 1);
+      assign_and_increment<double>(origin_ptr_.get(), offset, 2 * chain_coupling_num_, 4);
+  marker__jp_end_ = assign_and_increment<double>(origin_ptr_.get(), offset, 0 * 0, 1);
+  solver__current_diag_ = assign_and_increment<double>(origin_ptr_.get(), offset, 1 * 1, 1);
+  solver__alpha_numerator_ = assign_and_increment<double>(origin_ptr_.get(), offset, 1 * 1, 1);
+  solver__alpha_denominator_ = assign_and_increment<double>(origin_ptr_.get(), offset, 1 * 1, 1);
+  solver__alpha_ = assign_and_increment<double>(origin_ptr_.get(), offset, 1 * 1, 1);
+  solver__neg_alpha_ = assign_and_increment<double>(origin_ptr_.get(), offset, 1 * 1, 1);
+  solver__beta_numerator_ = assign_and_increment<double>(origin_ptr_.get(), offset, 1 * 1, 1);
+  solver__beta_ = assign_and_increment<double>(origin_ptr_.get(), offset, 1 * 1, 1);
+  solver__r_0_norm2_tot_ = assign_and_increment<double>(origin_ptr_.get(), offset, 1 * 1, 1);
+  solver__r_kp1_norm2_tot_ = assign_and_increment<double>(origin_ptr_.get(), offset, 1 * 1, 1);
+  solver__pred_decrease_tot_ = assign_and_increment<double>(origin_ptr_.get(), offset, 1 * 1, 1);
+  solver__res_tot_ = assign_and_increment<double>(origin_ptr_.get(), offset, 1 * 1, 1);
   nodes__ChainA__tridig_eq_ =
-      assign_and_increment<double>(origin_ptr_, offset, 20 * ChainA_num_, 4);
+      assign_and_increment<double>(origin_ptr_.get(), offset, 20 * ChainA_num_, 4);
   nodes__ChainB__tridig_eq_ =
-      assign_and_increment<double>(origin_ptr_, offset, 42 * ChainB_num_, 4);
+      assign_and_increment<double>(origin_ptr_.get(), offset, 42 * ChainB_num_, 4);
 
   scratch_inout_size_ = offset;  // sorting, sum,
-}
-
-GraphSolver::~GraphSolver() {
-  cudaSetDevice(device_id_);
-  cudaFree(origin_ptr_);
 }
 
 void GraphSolver::set_params(const SolverParams<double>& params) {
