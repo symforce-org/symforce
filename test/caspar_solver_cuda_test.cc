@@ -3,8 +3,11 @@
  * This source code is under the Apache 2.0 license found in the LICENSE file.
  * ---------------------------------------------------------------------------- */
 
+#include <algorithm>
 #include <cmath>
 #include <cstddef>
+#include <optional>
+#include <utility>
 #include <vector>
 
 #include <catch2/catch_approx.hpp>
@@ -28,7 +31,7 @@ struct Solve {
 };
 
 // Independent Rosenbrock problems, all started at (-1.2, 1).
-Solve Run(const caspar::SolverParams<double>& params) {
+caspar::GraphSolver MakeRosenbrockSolver(const caspar::SolverParams<double>& params) {
   caspar::GraphSolver solver(params, kNumNodes, kNumNodes);
 
   std::vector<unsigned int> indices(kNumNodes);
@@ -42,12 +45,20 @@ Solve Run(const caspar::SolverParams<double>& params) {
   solver.SetRosenbrockXIndicesFromHost(indices.data(), kNumNodes);
   solver.SetMatrix21NodesFromStackedHost(x.data(), 0, kNumNodes);
   solver.finish_indices();
+  return solver;
+}
 
+Solve RunOn(caspar::GraphSolver& solver) {
   Solve solve;
   solve.result = solver.solve(/* print_progress */ false, /* verbose_logging */ true);
   solve.x.resize(2 * kNumNodes);
   solver.GetMatrix21NodesToStackedHost(solve.x.data(), 0, kNumNodes);
   return solve;
+}
+
+Solve Run(const caspar::SolverParams<double>& params) {
+  caspar::GraphSolver solver = MakeRosenbrockSolver(params);
+  return RunOn(solver);
 }
 
 // Half the sum of squared residuals, which is what the solver reports.
@@ -130,4 +141,47 @@ TEST_CASE("A solver with no inner iterations is rejected", "[caspar_solver_cuda_
   params.pcg_iter_max = 0;
 
   CHECK_THROWS(caspar::GraphSolver(params, kNumNodes, kNumNodes));
+}
+
+TEST_CASE("GraphSolver can be move-constructed and move-assigned without double-freeing",
+          "[caspar_solver_cuda_test]") {
+  REQUIRE(HaveDevice());
+  REQUIRE(cudaGetLastError() == cudaSuccess);
+
+  const caspar::SolverParams<double> params = ParamsWithIterations(10);
+  const Solve baseline = Run(params);
+
+  const auto check_matches_baseline = [&](const Solve& solve) {
+    CHECK(solve.result.final_score == Catch::Approx(baseline.result.final_score).epsilon(1e-9));
+    CHECK(ScoreOf(solve.x) == Catch::Approx(solve.result.final_score).epsilon(1e-9));
+    REQUIRE(solve.x.size() == baseline.x.size());
+    double max_diff = 0.0;
+    for (size_t i = 0; i < solve.x.size(); i++) {
+      max_diff = std::max(max_diff, std::abs(solve.x[i] - baseline.x[i]));
+    }
+    CHECK(max_diff < 1e-9);
+  };
+
+  {
+    std::optional<caspar::GraphSolver> moved;
+    {
+      caspar::GraphSolver source = MakeRosenbrockSolver(params);
+      moved.emplace(std::move(source));
+    }  // Destroy moved-from source before solving to catch premature frees.
+    check_matches_baseline(RunOn(*moved));
+  }
+  CHECK(cudaGetLastError() == cudaSuccess);
+
+  {
+    caspar::GraphSolver target(params, kNumNodes / 2, kNumNodes / 2);
+    {
+      caspar::GraphSolver source = MakeRosenbrockSolver(params);
+      target = std::move(source);
+    }  // Destroy moved-from source before solving to catch premature frees.
+    check_matches_baseline(RunOn(target));
+  }
+  CHECK(cudaGetLastError() == cudaSuccess);
+
+  check_matches_baseline(Run(params));
+  CHECK(cudaGetLastError() == cudaSuccess);
 }
