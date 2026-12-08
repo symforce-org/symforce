@@ -65,6 +65,9 @@ __global__ __launch_bounds__(block_size, 1) void ChainACasparToStacked_kernel(
 cudaError_t ChainAStackedToCaspar(const double* stacked_data, double* cas_data,
                                   const unsigned int cas_stride, const unsigned int cas_offset,
                                   const unsigned int num_objects) {
+  if (num_objects == 0) {
+    return cudaSuccess;
+  }
   const int num_blocks = (num_objects + block_size - 1) / block_size;
 
   ChainAStackedToCaspar_kernel<<<num_blocks, block_size>>>(stacked_data, cas_data, cas_stride,
@@ -76,6 +79,9 @@ cudaError_t ChainAStackedToCaspar(const double* stacked_data, double* cas_data,
 cudaError_t ChainACasparToStacked(const double* cas_data, double* stacked_data,
                                   const unsigned int cas_stride, const unsigned int cas_offset,
                                   const unsigned int num_objects) {
+  if (num_objects == 0) {
+    return cudaSuccess;
+  }
   const int num_blocks = (num_objects + block_size - 1) / block_size;
 
   ChainACasparToStacked_kernel<<<num_blocks, block_size>>>(cas_data, stacked_data, cas_stride,
@@ -143,6 +149,9 @@ __global__ __launch_bounds__(block_size, 1) void ChainBCasparToStacked_kernel(
 cudaError_t ChainBStackedToCaspar(const double* stacked_data, double* cas_data,
                                   const unsigned int cas_stride, const unsigned int cas_offset,
                                   const unsigned int num_objects) {
+  if (num_objects == 0) {
+    return cudaSuccess;
+  }
   const int num_blocks = (num_objects + block_size - 1) / block_size;
 
   ChainBStackedToCaspar_kernel<<<num_blocks, block_size>>>(stacked_data, cas_data, cas_stride,
@@ -154,6 +163,9 @@ cudaError_t ChainBStackedToCaspar(const double* stacked_data, double* cas_data,
 cudaError_t ChainBCasparToStacked(const double* cas_data, double* stacked_data,
                                   const unsigned int cas_stride, const unsigned int cas_offset,
                                   const unsigned int num_objects) {
+  if (num_objects == 0) {
+    return cudaSuccess;
+  }
   const int num_blocks = (num_objects + block_size - 1) / block_size;
 
   ChainBCasparToStacked_kernel<<<num_blocks, block_size>>>(cas_data, stacked_data, cas_stride,
@@ -214,6 +226,9 @@ __global__ __launch_bounds__(block_size, 1) void Matrix21CasparToStacked_kernel(
 cudaError_t Matrix21StackedToCaspar(const double* stacked_data, double* cas_data,
                                     const unsigned int cas_stride, const unsigned int cas_offset,
                                     const unsigned int num_objects) {
+  if (num_objects == 0) {
+    return cudaSuccess;
+  }
   const int num_blocks = (num_objects + block_size - 1) / block_size;
 
   Matrix21StackedToCaspar_kernel<<<num_blocks, block_size>>>(stacked_data, cas_data, cas_stride,
@@ -225,6 +240,9 @@ cudaError_t Matrix21StackedToCaspar(const double* stacked_data, double* cas_data
 cudaError_t Matrix21CasparToStacked(const double* cas_data, double* stacked_data,
                                     const unsigned int cas_stride, const unsigned int cas_offset,
                                     const unsigned int num_objects) {
+  if (num_objects == 0) {
+    return cudaSuccess;
+  }
   const int num_blocks = (num_objects + block_size - 1) / block_size;
 
   Matrix21CasparToStacked_kernel<<<num_blocks, block_size>>>(cas_data, stacked_data, cas_stride,
@@ -294,6 +312,9 @@ __global__ __launch_bounds__(block_size, 1) void Matrix22CasparToStacked_kernel(
 cudaError_t Matrix22StackedToCaspar(const double* stacked_data, double* cas_data,
                                     const unsigned int cas_stride, const unsigned int cas_offset,
                                     const unsigned int num_objects) {
+  if (num_objects == 0) {
+    return cudaSuccess;
+  }
   const int num_blocks = (num_objects + block_size - 1) / block_size;
 
   Matrix22StackedToCaspar_kernel<<<num_blocks, block_size>>>(stacked_data, cas_data, cas_stride,
@@ -305,6 +326,9 @@ cudaError_t Matrix22StackedToCaspar(const double* stacked_data, double* cas_data
 cudaError_t Matrix22CasparToStacked(const double* cas_data, double* stacked_data,
                                     const unsigned int cas_stride, const unsigned int cas_offset,
                                     const unsigned int num_objects) {
+  if (num_objects == 0) {
+    return cudaSuccess;
+  }
   const int num_blocks = (num_objects + block_size - 1) / block_size;
 
   Matrix22CasparToStacked_kernel<<<num_blocks, block_size>>>(cas_data, stacked_data, cas_stride,
@@ -383,6 +407,9 @@ __global__ __launch_bounds__(block_size, 1) void Matrix23CasparToStacked_kernel(
 cudaError_t Matrix23StackedToCaspar(const double* stacked_data, double* cas_data,
                                     const unsigned int cas_stride, const unsigned int cas_offset,
                                     const unsigned int num_objects) {
+  if (num_objects == 0) {
+    return cudaSuccess;
+  }
   const int num_blocks = (num_objects + block_size - 1) / block_size;
 
   Matrix23StackedToCaspar_kernel<<<num_blocks, block_size>>>(stacked_data, cas_data, cas_stride,
@@ -394,6 +421,9 @@ cudaError_t Matrix23StackedToCaspar(const double* stacked_data, double* cas_data
 cudaError_t Matrix23CasparToStacked(const double* cas_data, double* stacked_data,
                                     const unsigned int cas_stride, const unsigned int cas_offset,
                                     const unsigned int num_objects) {
+  if (num_objects == 0) {
+    return cudaSuccess;
+  }
   const int num_blocks = (num_objects + block_size - 1) / block_size;
 
   Matrix23CasparToStacked_kernel<<<num_blocks, block_size>>>(cas_data, stacked_data, cas_stride,
@@ -461,6 +491,9 @@ __global__ __launch_bounds__(block_size, 1) void Matrix31CasparToStacked_kernel(
 cudaError_t Matrix31StackedToCaspar(const double* stacked_data, double* cas_data,
                                     const unsigned int cas_stride, const unsigned int cas_offset,
                                     const unsigned int num_objects) {
+  if (num_objects == 0) {
+    return cudaSuccess;
+  }
   const int num_blocks = (num_objects + block_size - 1) / block_size;
 
   Matrix31StackedToCaspar_kernel<<<num_blocks, block_size>>>(stacked_data, cas_data, cas_stride,
@@ -472,6 +505,9 @@ cudaError_t Matrix31StackedToCaspar(const double* stacked_data, double* cas_data
 cudaError_t Matrix31CasparToStacked(const double* cas_data, double* stacked_data,
                                     const unsigned int cas_stride, const unsigned int cas_offset,
                                     const unsigned int num_objects) {
+  if (num_objects == 0) {
+    return cudaSuccess;
+  }
   const int num_blocks = (num_objects + block_size - 1) / block_size;
 
   Matrix31CasparToStacked_kernel<<<num_blocks, block_size>>>(cas_data, stacked_data, cas_stride,
@@ -566,6 +602,9 @@ __global__ __launch_bounds__(block_size, 1) void Matrix33CasparToStacked_kernel(
 cudaError_t Matrix33StackedToCaspar(const double* stacked_data, double* cas_data,
                                     const unsigned int cas_stride, const unsigned int cas_offset,
                                     const unsigned int num_objects) {
+  if (num_objects == 0) {
+    return cudaSuccess;
+  }
   const int num_blocks = (num_objects + block_size - 1) / block_size;
 
   Matrix33StackedToCaspar_kernel<<<num_blocks, block_size>>>(stacked_data, cas_data, cas_stride,
@@ -577,6 +616,9 @@ cudaError_t Matrix33StackedToCaspar(const double* stacked_data, double* cas_data
 cudaError_t Matrix33CasparToStacked(const double* cas_data, double* stacked_data,
                                     const unsigned int cas_stride, const unsigned int cas_offset,
                                     const unsigned int num_objects) {
+  if (num_objects == 0) {
+    return cudaSuccess;
+  }
   const int num_blocks = (num_objects + block_size - 1) / block_size;
 
   Matrix33CasparToStacked_kernel<<<num_blocks, block_size>>>(cas_data, stacked_data, cas_stride,

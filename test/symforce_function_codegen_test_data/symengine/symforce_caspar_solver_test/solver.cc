@@ -52,6 +52,7 @@ GraphSolver::GraphSolver(const SolverParams<double>& params, size_t Matrix21_num
                          size_t rosenbrock_num_max, int device_id)
     : params_(params),
       device_id_(device_id),
+      origin_ptr_(nullptr, CudaDeleter{device_id}),
       Matrix21_num_(Matrix21_num_max),
       Matrix21_num_max_(Matrix21_num_max),
       rosenbrock_num_(rosenbrock_num_max),
@@ -73,76 +74,81 @@ GraphSolver::GraphSolver(const SolverParams<double>& params, size_t Matrix21_num
   }
   if (device_id_ != 0) {
     int deviceCount;
-    cudaGetDeviceCount(&deviceCount);
+    CASPAR_CUDA_CHECK(cudaGetDeviceCount(&deviceCount));
     if (deviceCount <= device_id_) {
       throw std::runtime_error("CUDA detected " + std::to_string(deviceCount) +
                                " devices, but device " + std::to_string(device_id_) +
                                " was requested (0-indexed)");
     }
   }
-  cudaSetDevice(device_id_);
-  cudaMalloc(&origin_ptr_, allocation_size_);
+  CASPAR_CUDA_CHECK(cudaSetDevice(device_id_));
+  uint8_t* origin_ptr = nullptr;
+  CASPAR_CUDA_CHECK(cudaMalloc(&origin_ptr, allocation_size_));
+  origin_ptr_.reset(origin_ptr);
 
   size_t offset = 0;
-  marker__start_ = assign_and_increment<double>(origin_ptr_, offset, 0 * 0, 4);
+  marker__start_ = assign_and_increment<double>(origin_ptr_.get(), offset, 0 * 0, 4);
   nodes__Matrix21__storage_current_ =
-      assign_and_increment<double>(origin_ptr_, offset, 2 * Matrix21_num_, 4);
+      assign_and_increment<double>(origin_ptr_.get(), offset, 2 * Matrix21_num_, 4);
   nodes__Matrix21__storage_check_ =
-      assign_and_increment<double>(origin_ptr_, offset, 2 * Matrix21_num_, 4);
+      assign_and_increment<double>(origin_ptr_.get(), offset, 2 * Matrix21_num_, 4);
   nodes__Matrix21__storage_new_best_ =
-      assign_and_increment<double>(origin_ptr_, offset, 2 * Matrix21_num_, 4);
+      assign_and_increment<double>(origin_ptr_.get(), offset, 2 * Matrix21_num_, 4);
   facs__rosenbrock__args__x__idx_shared_ =
-      assign_and_increment<SharedIndex>(origin_ptr_, offset, 1 * rosenbrock_num_, 4);
-  marker__scratch_inout_ = assign_and_increment<double>(origin_ptr_, offset, 0 * 0, 4);
+      assign_and_increment<SharedIndex>(origin_ptr_.get(), offset, 1 * rosenbrock_num_, 4);
+  marker__scratch_inout_ = assign_and_increment<double>(origin_ptr_.get(), offset, 0 * 0, 4);
   facs__rosenbrock__res_ =
-      assign_and_increment<double>(origin_ptr_, offset, 2 * rosenbrock_num_, 4);
+      assign_and_increment<double>(origin_ptr_.get(), offset, 2 * rosenbrock_num_, 4);
   facs__rosenbrock__args__x__jac_ =
-      assign_and_increment<double>(origin_ptr_, offset, 1 * rosenbrock_num_, 4);
-  nodes__Matrix21__z_ = assign_and_increment<double>(origin_ptr_, offset, 2 * Matrix21_num_, 4);
-  nodes__Matrix21__z_end__ = assign_and_increment<double>(origin_ptr_, offset, 0 * 0, 4);
-  nodes__Matrix21__p_ = assign_and_increment<double>(origin_ptr_, offset, 2 * Matrix21_num_, 4);
-  nodes__Matrix21__p_end__ = assign_and_increment<double>(origin_ptr_, offset, 0 * 0, 4);
-  nodes__Matrix21__step_ = assign_and_increment<double>(origin_ptr_, offset, 2 * Matrix21_num_, 4);
-  nodes__Matrix21__step_end__ = assign_and_increment<double>(origin_ptr_, offset, 0 * 0, 4);
-  marker__w_start_ = assign_and_increment<double>(origin_ptr_, offset, 0 * 0, 4);
-  nodes__Matrix21__w_ = assign_and_increment<double>(origin_ptr_, offset, 2 * Matrix21_num_, 4);
-  marker__w_end_ = assign_and_increment<double>(origin_ptr_, offset, 0 * 0, 1);
-  marker__r_0_start_ = assign_and_increment<double>(origin_ptr_, offset, 0 * 0, 4);
-  nodes__Matrix21__r_0_ = assign_and_increment<double>(origin_ptr_, offset, 2 * Matrix21_num_, 4);
-  marker__r_0_end_ = assign_and_increment<double>(origin_ptr_, offset, 0 * 0, 4);
-  marker__r_k_start_ = assign_and_increment<double>(origin_ptr_, offset, 0 * 0, 4);
-  nodes__Matrix21__r_k_ = assign_and_increment<double>(origin_ptr_, offset, 2 * Matrix21_num_, 4);
-  marker__r_k_end_ = assign_and_increment<double>(origin_ptr_, offset, 0 * 0, 4);
-  marker__Mp_start_ = assign_and_increment<double>(origin_ptr_, offset, 0 * 0, 4);
-  nodes__Matrix21__Mp_ = assign_and_increment<double>(origin_ptr_, offset, 2 * Matrix21_num_, 4);
-  marker__Mp_end_ = assign_and_increment<double>(origin_ptr_, offset, 0 * 0, 4);
-  marker__precond_start_ = assign_and_increment<double>(origin_ptr_, offset, 0 * 0, 4);
+      assign_and_increment<double>(origin_ptr_.get(), offset, 1 * rosenbrock_num_, 4);
+  nodes__Matrix21__z_ =
+      assign_and_increment<double>(origin_ptr_.get(), offset, 2 * Matrix21_num_, 4);
+  nodes__Matrix21__z_end__ = assign_and_increment<double>(origin_ptr_.get(), offset, 0 * 0, 4);
+  nodes__Matrix21__p_ =
+      assign_and_increment<double>(origin_ptr_.get(), offset, 2 * Matrix21_num_, 4);
+  nodes__Matrix21__p_end__ = assign_and_increment<double>(origin_ptr_.get(), offset, 0 * 0, 4);
+  nodes__Matrix21__step_ =
+      assign_and_increment<double>(origin_ptr_.get(), offset, 2 * Matrix21_num_, 4);
+  nodes__Matrix21__step_end__ = assign_and_increment<double>(origin_ptr_.get(), offset, 0 * 0, 4);
+  marker__w_start_ = assign_and_increment<double>(origin_ptr_.get(), offset, 0 * 0, 4);
+  nodes__Matrix21__w_ =
+      assign_and_increment<double>(origin_ptr_.get(), offset, 2 * Matrix21_num_, 4);
+  marker__w_end_ = assign_and_increment<double>(origin_ptr_.get(), offset, 0 * 0, 1);
+  marker__r_0_start_ = assign_and_increment<double>(origin_ptr_.get(), offset, 0 * 0, 4);
+  nodes__Matrix21__r_0_ =
+      assign_and_increment<double>(origin_ptr_.get(), offset, 2 * Matrix21_num_, 4);
+  marker__r_0_end_ = assign_and_increment<double>(origin_ptr_.get(), offset, 0 * 0, 4);
+  marker__r_k_start_ = assign_and_increment<double>(origin_ptr_.get(), offset, 0 * 0, 4);
+  nodes__Matrix21__r_k_ =
+      assign_and_increment<double>(origin_ptr_.get(), offset, 2 * Matrix21_num_, 4);
+  marker__r_k_end_ = assign_and_increment<double>(origin_ptr_.get(), offset, 0 * 0, 4);
+  marker__Mp_start_ = assign_and_increment<double>(origin_ptr_.get(), offset, 0 * 0, 4);
+  nodes__Matrix21__Mp_ =
+      assign_and_increment<double>(origin_ptr_.get(), offset, 2 * Matrix21_num_, 4);
+  marker__Mp_end_ = assign_and_increment<double>(origin_ptr_.get(), offset, 0 * 0, 4);
+  marker__precond_start_ = assign_and_increment<double>(origin_ptr_.get(), offset, 0 * 0, 4);
   nodes__Matrix21__precond_diag_ =
-      assign_and_increment<double>(origin_ptr_, offset, 2 * Matrix21_num_, 4);
+      assign_and_increment<double>(origin_ptr_.get(), offset, 2 * Matrix21_num_, 4);
   nodes__Matrix21__precond_tril_ =
-      assign_and_increment<double>(origin_ptr_, offset, 1 * Matrix21_num_, 4);
-  marker__precond_end_ = assign_and_increment<double>(origin_ptr_, offset, 0 * 0, 1);
-  marker__jp_start_ = assign_and_increment<double>(origin_ptr_, offset, 0 * 0, 4);
-  facs__rosenbrock__jp_ = assign_and_increment<double>(origin_ptr_, offset, 2 * rosenbrock_num_, 4);
-  marker__jp_end_ = assign_and_increment<double>(origin_ptr_, offset, 0 * 0, 1);
-  solver__current_diag_ = assign_and_increment<double>(origin_ptr_, offset, 1 * 1, 1);
-  solver__alpha_numerator_ = assign_and_increment<double>(origin_ptr_, offset, 1 * 1, 1);
-  solver__alpha_denominator_ = assign_and_increment<double>(origin_ptr_, offset, 1 * 1, 1);
-  solver__alpha_ = assign_and_increment<double>(origin_ptr_, offset, 1 * 1, 1);
-  solver__neg_alpha_ = assign_and_increment<double>(origin_ptr_, offset, 1 * 1, 1);
-  solver__beta_numerator_ = assign_and_increment<double>(origin_ptr_, offset, 1 * 1, 1);
-  solver__beta_ = assign_and_increment<double>(origin_ptr_, offset, 1 * 1, 1);
-  solver__r_0_norm2_tot_ = assign_and_increment<double>(origin_ptr_, offset, 1 * 1, 1);
-  solver__r_kp1_norm2_tot_ = assign_and_increment<double>(origin_ptr_, offset, 1 * 1, 1);
-  solver__pred_decrease_tot_ = assign_and_increment<double>(origin_ptr_, offset, 1 * 1, 1);
-  solver__res_tot_ = assign_and_increment<double>(origin_ptr_, offset, 1 * 1, 1);
+      assign_and_increment<double>(origin_ptr_.get(), offset, 1 * Matrix21_num_, 4);
+  marker__precond_end_ = assign_and_increment<double>(origin_ptr_.get(), offset, 0 * 0, 1);
+  marker__jp_start_ = assign_and_increment<double>(origin_ptr_.get(), offset, 0 * 0, 4);
+  facs__rosenbrock__jp_ =
+      assign_and_increment<double>(origin_ptr_.get(), offset, 2 * rosenbrock_num_, 4);
+  marker__jp_end_ = assign_and_increment<double>(origin_ptr_.get(), offset, 0 * 0, 1);
+  solver__current_diag_ = assign_and_increment<double>(origin_ptr_.get(), offset, 1 * 1, 1);
+  solver__alpha_numerator_ = assign_and_increment<double>(origin_ptr_.get(), offset, 1 * 1, 1);
+  solver__alpha_denominator_ = assign_and_increment<double>(origin_ptr_.get(), offset, 1 * 1, 1);
+  solver__alpha_ = assign_and_increment<double>(origin_ptr_.get(), offset, 1 * 1, 1);
+  solver__neg_alpha_ = assign_and_increment<double>(origin_ptr_.get(), offset, 1 * 1, 1);
+  solver__beta_numerator_ = assign_and_increment<double>(origin_ptr_.get(), offset, 1 * 1, 1);
+  solver__beta_ = assign_and_increment<double>(origin_ptr_.get(), offset, 1 * 1, 1);
+  solver__r_0_norm2_tot_ = assign_and_increment<double>(origin_ptr_.get(), offset, 1 * 1, 1);
+  solver__r_kp1_norm2_tot_ = assign_and_increment<double>(origin_ptr_.get(), offset, 1 * 1, 1);
+  solver__pred_decrease_tot_ = assign_and_increment<double>(origin_ptr_.get(), offset, 1 * 1, 1);
+  solver__res_tot_ = assign_and_increment<double>(origin_ptr_.get(), offset, 1 * 1, 1);
 
   scratch_inout_size_ = offset;  // sorting, sum,
-}
-
-GraphSolver::~GraphSolver() {
-  cudaSetDevice(device_id_);
-  cudaFree(origin_ptr_);
 }
 
 void GraphSolver::set_params(const SolverParams<double>& params) {
@@ -154,13 +160,14 @@ size_t GraphSolver::get_allocation_size() {
 }
 
 SolveResult GraphSolver::solve(bool print_progress, bool verbose_logging) {
-  cudaSetDevice(device_id_);
+  CASPAR_CUDA_CHECK(cudaSetDevice(device_id_));
   SolveResult result;
   result.exit_reason = ExitReason::MAX_ITERATIONS;
   double score_best;
   double score_best_pcg;
   double diag = params_.diag_init;
-  cudaMemcpy(solver__current_diag_, &diag, sizeof(double), cudaMemcpyHostToDevice);
+  CASPAR_CUDA_CHECK(
+      cudaMemcpy(solver__current_diag_, &diag, sizeof(double), cudaMemcpyHostToDevice));
 
   double up_scale = params_.diag_scaling_up;
   double quality;
@@ -231,7 +238,8 @@ SolveResult GraphSolver::solve(bool print_progress, bool verbose_logging) {
       double scale =
           std::max(params_.diag_scaling_down, 1.0f - quality_tmp * quality_tmp * quality_tmp);
       diag = std::max(params_.diag_min, diag * scale);
-      cudaMemcpy(solver__current_diag_, &diag, sizeof(double), cudaMemcpyHostToDevice);
+      CASPAR_CUDA_CHECK(
+          cudaMemcpy(solver__current_diag_, &diag, sizeof(double), cudaMemcpyHostToDevice));
       up_scale = params_.diag_scaling_up;
       score_best = score_best_pcg;
       step_accepted = true;
@@ -244,7 +252,8 @@ SolveResult GraphSolver::solve(bool print_progress, bool verbose_logging) {
         result.exit_reason = ExitReason::CONVERGED_DIAG_EXIT;
         break;
       }
-      cudaMemcpy(solver__current_diag_, &diag, sizeof(double), cudaMemcpyHostToDevice);
+      CASPAR_CUDA_CHECK(
+          cudaMemcpy(solver__current_diag_, &diag, sizeof(double), cudaMemcpyHostToDevice));
       up_scale *= 2;
     }
     const auto t_now = std::chrono::steady_clock::now();
@@ -283,6 +292,8 @@ SolveResult GraphSolver::solve(bool print_progress, bool verbose_logging) {
     }
   }
 
+  CASPAR_CUDA_CHECK(cudaGetLastError());
+  CASPAR_CUDA_CHECK(cudaStreamSynchronize(nullptr));
   const auto t_final = std::chrono::steady_clock::now();
   result.final_score = score_best;
   result.iteration_count = solver_iter_;
@@ -416,11 +427,14 @@ double GraphSolver::GetPredDecrease() {
 }
 
 void GraphSolver::finish_indices() {
+  CASPAR_CUDA_CHECK(cudaSetDevice(device_id_));
+  CASPAR_CUDA_CHECK(cudaGetLastError());
+  CASPAR_CUDA_CHECK(cudaStreamSynchronize(nullptr));
   indices_valid_ = true;
 }
 
 void GraphSolver::SetMatrix21Num(const size_t num) {
-  cudaSetDevice(device_id_);
+  CASPAR_CUDA_CHECK(cudaSetDevice(device_id_));
   if (num > Matrix21_num_max_) {
     throw std::runtime_error(std::to_string(num) + " > Matrix21_num_max_");
   }
@@ -429,42 +443,46 @@ void GraphSolver::SetMatrix21Num(const size_t num) {
 
 void GraphSolver::SetMatrix21NodesFromStackedHost(const double* const data, const size_t offset,
                                                   const size_t num) {
-  cudaSetDevice(device_id_);
+  CASPAR_CUDA_CHECK(cudaSetDevice(device_id_));
   if (offset + num > Matrix21_num_) {
     throw std::runtime_error(std::to_string(offset + num) + " > Matrix21_num_");
   }
-  cudaMemcpy(marker__scratch_inout_, data, 2 * num * sizeof(double), cudaMemcpyHostToDevice);
-  Matrix21StackedToCaspar(marker__scratch_inout_, nodes__Matrix21__storage_current_,
-                          Matrix21_num_max_, offset, num);
+  CASPAR_CUDA_CHECK(
+      cudaMemcpy(marker__scratch_inout_, data, 2 * num * sizeof(double), cudaMemcpyHostToDevice));
+  CASPAR_CUDA_CHECK(Matrix21StackedToCaspar(
+      marker__scratch_inout_, nodes__Matrix21__storage_current_, Matrix21_num_max_, offset, num));
 }
 
 void GraphSolver::SetMatrix21NodesFromStackedDevice(const double* const data, const size_t offset,
                                                     const size_t num) {
-  cudaSetDevice(device_id_);
+  CASPAR_CUDA_CHECK(cudaSetDevice(device_id_));
   if (offset + num > Matrix21_num_) {
     throw std::runtime_error(std::to_string(offset + num) + " > Matrix21_num_");
   }
-  Matrix21StackedToCaspar(data, nodes__Matrix21__storage_current_, Matrix21_num_max_, offset, num);
+  CASPAR_CUDA_CHECK(Matrix21StackedToCaspar(data, nodes__Matrix21__storage_current_,
+                                            Matrix21_num_max_, offset, num));
 }
 
 void GraphSolver::GetMatrix21NodesToStackedHost(double* const data, const size_t offset,
                                                 const size_t num) {
-  cudaSetDevice(device_id_);
+  CASPAR_CUDA_CHECK(cudaSetDevice(device_id_));
   if (offset + num > Matrix21_num_) {
     throw std::runtime_error(std::to_string(offset + num) + " > Matrix21_num_");
   }
-  Matrix21CasparToStacked(nodes__Matrix21__storage_current_, marker__scratch_inout_,
-                          Matrix21_num_max_, offset, num);
-  cudaMemcpy(data, marker__scratch_inout_, 2 * num * sizeof(double), cudaMemcpyDeviceToHost);
+  CASPAR_CUDA_CHECK(Matrix21CasparToStacked(
+      nodes__Matrix21__storage_current_, marker__scratch_inout_, Matrix21_num_max_, offset, num));
+  CASPAR_CUDA_CHECK(
+      cudaMemcpy(data, marker__scratch_inout_, 2 * num * sizeof(double), cudaMemcpyDeviceToHost));
 }
 
 void GraphSolver::GetMatrix21NodesToStackedDevice(double* const data, const size_t offset,
                                                   const size_t num) {
-  cudaSetDevice(device_id_);
+  CASPAR_CUDA_CHECK(cudaSetDevice(device_id_));
   if (offset + num > Matrix21_num_) {
     throw std::runtime_error(std::to_string(offset + num) + " > Matrix21_num_");
   }
-  Matrix21CasparToStacked(nodes__Matrix21__storage_current_, data, Matrix21_num_max_, offset, num);
+  CASPAR_CUDA_CHECK(Matrix21CasparToStacked(nodes__Matrix21__storage_current_, data,
+                                            Matrix21_num_max_, offset, num));
 }
 
 void GraphSolver::SetRosenbrockNum(const size_t num) {
@@ -474,19 +492,19 @@ void GraphSolver::SetRosenbrockNum(const size_t num) {
   rosenbrock_num_ = num;
 }
 void GraphSolver::SetRosenbrockXIndicesFromHost(const unsigned int* const indices, size_t num) {
-  cudaSetDevice(device_id_);
+  CASPAR_CUDA_CHECK(cudaSetDevice(device_id_));
   if (num != rosenbrock_num_) {
     throw std::runtime_error(std::to_string(num) +
                              " != rosenbrock_num_. Use SetrosenbrockNum before setting indices.");
   }
-  cudaMemcpy(reinterpret_cast<unsigned int*>(marker__scratch_inout_), indices,
-             num * sizeof(unsigned int), cudaMemcpyHostToDevice);
+  CASPAR_CUDA_CHECK(cudaMemcpy(reinterpret_cast<unsigned int*>(marker__scratch_inout_), indices,
+                               num * sizeof(unsigned int), cudaMemcpyHostToDevice));
   SetRosenbrockXIndicesFromDevice(reinterpret_cast<unsigned int*>(marker__scratch_inout_), num);
 }
 
 void GraphSolver::SetRosenbrockXIndicesFromDevice(const unsigned int* const indices, size_t num) {
   indices_valid_ = false;
-  cudaSetDevice(device_id_);
+  CASPAR_CUDA_CHECK(cudaSetDevice(device_id_));
 
   if (num != rosenbrock_num_) {
     throw std::runtime_error(std::to_string(num) +

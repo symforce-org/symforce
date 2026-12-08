@@ -86,6 +86,7 @@ GraphSolver::GraphSolver(const SolverParams<double>& params, size_t ChainA_num_m
                          size_t chain_b_prior_num_max, size_t chain_coupling_num_max, int device_id)
     : params_(params),
       device_id_(device_id),
+      origin_ptr_(nullptr, CudaDeleter{device_id}),
       ChainA_num_(ChainA_num_max),
       ChainA_num_max_(ChainA_num_max),
       ChainB_num_(ChainB_num_max),
@@ -117,159 +118,160 @@ GraphSolver::GraphSolver(const SolverParams<double>& params, size_t ChainA_num_m
   }
   if (device_id_ != 0) {
     int deviceCount;
-    cudaGetDeviceCount(&deviceCount);
+    CASPAR_CUDA_CHECK(cudaGetDeviceCount(&deviceCount));
     if (deviceCount <= device_id_) {
       throw std::runtime_error("CUDA detected " + std::to_string(deviceCount) +
                                " devices, but device " + std::to_string(device_id_) +
                                " was requested (0-indexed)");
     }
   }
-  cudaSetDevice(device_id_);
-  cudaMalloc(&origin_ptr_, allocation_size_);
+  CASPAR_CUDA_CHECK(cudaSetDevice(device_id_));
+  uint8_t* origin_ptr = nullptr;
+  CASPAR_CUDA_CHECK(cudaMalloc(&origin_ptr, allocation_size_));
+  origin_ptr_.reset(origin_ptr);
 
   size_t offset = 0;
-  marker__start_ = assign_and_increment<double>(origin_ptr_, offset, 0 * 0, 4);
+  marker__start_ = assign_and_increment<double>(origin_ptr_.get(), offset, 0 * 0, 4);
   nodes__ChainA__storage_current_ =
-      assign_and_increment<double>(origin_ptr_, offset, 2 * ChainA_num_, 4);
+      assign_and_increment<double>(origin_ptr_.get(), offset, 2 * ChainA_num_, 4);
   nodes__ChainA__storage_check_ =
-      assign_and_increment<double>(origin_ptr_, offset, 2 * ChainA_num_, 4);
+      assign_and_increment<double>(origin_ptr_.get(), offset, 2 * ChainA_num_, 4);
   nodes__ChainA__storage_new_best_ =
-      assign_and_increment<double>(origin_ptr_, offset, 2 * ChainA_num_, 4);
+      assign_and_increment<double>(origin_ptr_.get(), offset, 2 * ChainA_num_, 4);
   nodes__ChainB__storage_current_ =
-      assign_and_increment<double>(origin_ptr_, offset, 4 * ChainB_num_, 4);
+      assign_and_increment<double>(origin_ptr_.get(), offset, 4 * ChainB_num_, 4);
   nodes__ChainB__storage_check_ =
-      assign_and_increment<double>(origin_ptr_, offset, 4 * ChainB_num_, 4);
+      assign_and_increment<double>(origin_ptr_.get(), offset, 4 * ChainB_num_, 4);
   nodes__ChainB__storage_new_best_ =
-      assign_and_increment<double>(origin_ptr_, offset, 4 * ChainB_num_, 4);
+      assign_and_increment<double>(origin_ptr_.get(), offset, 4 * ChainB_num_, 4);
   facs__chain_a_link__args__a__idx_shared_ =
-      assign_and_increment<SharedIndex>(origin_ptr_, offset, 1 * chain_a_link_num_, 4);
+      assign_and_increment<SharedIndex>(origin_ptr_.get(), offset, 1 * chain_a_link_num_, 4);
   facs__chain_a_link__args__weight__data_ =
-      assign_and_increment<double>(origin_ptr_, offset, 4 * chain_a_link_num_, 4);
+      assign_and_increment<double>(origin_ptr_.get(), offset, 4 * chain_a_link_num_, 4);
   facs__chain_a_link__args__offset__data_ =
-      assign_and_increment<double>(origin_ptr_, offset, 2 * chain_a_link_num_, 4);
+      assign_and_increment<double>(origin_ptr_.get(), offset, 2 * chain_a_link_num_, 4);
   facs__chain_a_prior__args__a__idx_shared_ =
-      assign_and_increment<SharedIndex>(origin_ptr_, offset, 1 * chain_a_prior_num_, 4);
+      assign_and_increment<SharedIndex>(origin_ptr_.get(), offset, 1 * chain_a_prior_num_, 4);
   facs__chain_a_prior__args__target__data_ =
-      assign_and_increment<double>(origin_ptr_, offset, 2 * chain_a_prior_num_, 4);
+      assign_and_increment<double>(origin_ptr_.get(), offset, 2 * chain_a_prior_num_, 4);
   facs__chain_b_link__args__b__idx_shared_ =
-      assign_and_increment<SharedIndex>(origin_ptr_, offset, 1 * chain_b_link_num_, 4);
+      assign_and_increment<SharedIndex>(origin_ptr_.get(), offset, 1 * chain_b_link_num_, 4);
   facs__chain_b_link__args__weight__data_ =
-      assign_and_increment<double>(origin_ptr_, offset, 9 * chain_b_link_num_, 4);
+      assign_and_increment<double>(origin_ptr_.get(), offset, 9 * chain_b_link_num_, 4);
   facs__chain_b_link__args__offset__data_ =
-      assign_and_increment<double>(origin_ptr_, offset, 4 * chain_b_link_num_, 4);
+      assign_and_increment<double>(origin_ptr_.get(), offset, 4 * chain_b_link_num_, 4);
   facs__chain_b_prior__args__b__idx_shared_ =
-      assign_and_increment<SharedIndex>(origin_ptr_, offset, 1 * chain_b_prior_num_, 4);
+      assign_and_increment<SharedIndex>(origin_ptr_.get(), offset, 1 * chain_b_prior_num_, 4);
   facs__chain_b_prior__args__target__data_ =
-      assign_and_increment<double>(origin_ptr_, offset, 4 * chain_b_prior_num_, 4);
+      assign_and_increment<double>(origin_ptr_.get(), offset, 4 * chain_b_prior_num_, 4);
   facs__chain_coupling__args__a__idx_shared_ =
-      assign_and_increment<SharedIndex>(origin_ptr_, offset, 1 * chain_coupling_num_, 4);
+      assign_and_increment<SharedIndex>(origin_ptr_.get(), offset, 1 * chain_coupling_num_, 4);
   facs__chain_coupling__args__b__idx_shared_ =
-      assign_and_increment<SharedIndex>(origin_ptr_, offset, 1 * chain_coupling_num_, 4);
+      assign_and_increment<SharedIndex>(origin_ptr_.get(), offset, 1 * chain_coupling_num_, 4);
   facs__chain_coupling__args__weight__data_ =
-      assign_and_increment<double>(origin_ptr_, offset, 6 * chain_coupling_num_, 4);
+      assign_and_increment<double>(origin_ptr_.get(), offset, 6 * chain_coupling_num_, 4);
   facs__chain_coupling__args__offset__data_ =
-      assign_and_increment<double>(origin_ptr_, offset, 2 * chain_coupling_num_, 4);
-  marker__scratch_inout_ = assign_and_increment<double>(origin_ptr_, offset, 0 * 0, 4);
+      assign_and_increment<double>(origin_ptr_.get(), offset, 2 * chain_coupling_num_, 4);
+  marker__scratch_inout_ = assign_and_increment<double>(origin_ptr_.get(), offset, 0 * 0, 4);
   facs__chain_a_link__res_ =
-      assign_and_increment<double>(origin_ptr_, offset, 2 * chain_a_link_num_, 4);
+      assign_and_increment<double>(origin_ptr_.get(), offset, 2 * chain_a_link_num_, 4);
   facs__chain_a_prior__res_ =
-      assign_and_increment<double>(origin_ptr_, offset, 2 * chain_a_prior_num_, 4);
+      assign_and_increment<double>(origin_ptr_.get(), offset, 2 * chain_a_prior_num_, 4);
   facs__chain_b_link__res_ =
-      assign_and_increment<double>(origin_ptr_, offset, 4 * chain_b_link_num_, 4);
+      assign_and_increment<double>(origin_ptr_.get(), offset, 4 * chain_b_link_num_, 4);
   facs__chain_b_prior__res_ =
-      assign_and_increment<double>(origin_ptr_, offset, 4 * chain_b_prior_num_, 4);
+      assign_and_increment<double>(origin_ptr_.get(), offset, 4 * chain_b_prior_num_, 4);
   facs__chain_coupling__res_ =
-      assign_and_increment<double>(origin_ptr_, offset, 2 * chain_coupling_num_, 4);
+      assign_and_increment<double>(origin_ptr_.get(), offset, 2 * chain_coupling_num_, 4);
   facs__chain_a_link__args__a__jac_first_ =
-      assign_and_increment<double>(origin_ptr_, offset, 4 * chain_a_link_num_, 4);
+      assign_and_increment<double>(origin_ptr_.get(), offset, 4 * chain_a_link_num_, 4);
   facs__chain_a_link__args__a__jac_second_ =
-      assign_and_increment<double>(origin_ptr_, offset, 4 * chain_a_link_num_, 4);
-  nodes__ChainA__tridig_U_ = assign_and_increment<double>(origin_ptr_, offset, 4 * ChainA_num_, 4);
+      assign_and_increment<double>(origin_ptr_.get(), offset, 4 * chain_a_link_num_, 4);
+  nodes__ChainA__tridig_U_ =
+      assign_and_increment<double>(origin_ptr_.get(), offset, 4 * ChainA_num_, 4);
   facs__chain_a_prior__args__a__jac_ =
-      assign_and_increment<double>(origin_ptr_, offset, 0 * chain_a_prior_num_, 4);
+      assign_and_increment<double>(origin_ptr_.get(), offset, 0 * chain_a_prior_num_, 4);
   facs__chain_b_link__args__b__jac_first_ =
-      assign_and_increment<double>(origin_ptr_, offset, 9 * chain_b_link_num_, 4);
+      assign_and_increment<double>(origin_ptr_.get(), offset, 9 * chain_b_link_num_, 4);
   facs__chain_b_link__args__b__jac_second_ =
-      assign_and_increment<double>(origin_ptr_, offset, 9 * chain_b_link_num_, 4);
-  nodes__ChainB__tridig_U_ = assign_and_increment<double>(origin_ptr_, offset, 9 * ChainB_num_, 4);
+      assign_and_increment<double>(origin_ptr_.get(), offset, 9 * chain_b_link_num_, 4);
+  nodes__ChainB__tridig_U_ =
+      assign_and_increment<double>(origin_ptr_.get(), offset, 9 * ChainB_num_, 4);
   facs__chain_b_prior__args__b__jac_ =
-      assign_and_increment<double>(origin_ptr_, offset, 0 * chain_b_prior_num_, 4);
+      assign_and_increment<double>(origin_ptr_.get(), offset, 0 * chain_b_prior_num_, 4);
   facs__chain_coupling__args__a__jac_ =
-      assign_and_increment<double>(origin_ptr_, offset, 0 * chain_coupling_num_, 4);
+      assign_and_increment<double>(origin_ptr_.get(), offset, 0 * chain_coupling_num_, 4);
   facs__chain_coupling__args__b__jac_ =
-      assign_and_increment<double>(origin_ptr_, offset, 6 * chain_coupling_num_, 4);
-  nodes__ChainA__z_ = assign_and_increment<double>(origin_ptr_, offset, 2 * ChainA_num_, 4);
-  nodes__ChainA__z_end__ = assign_and_increment<double>(origin_ptr_, offset, 0 * 0, 4);
-  nodes__ChainB__z_ = assign_and_increment<double>(origin_ptr_, offset, 4 * ChainB_num_, 4);
-  nodes__ChainB__z_end__ = assign_and_increment<double>(origin_ptr_, offset, 0 * 0, 4);
-  nodes__ChainA__p_ = assign_and_increment<double>(origin_ptr_, offset, 2 * ChainA_num_, 4);
-  nodes__ChainA__p_end__ = assign_and_increment<double>(origin_ptr_, offset, 0 * 0, 4);
-  nodes__ChainB__p_ = assign_and_increment<double>(origin_ptr_, offset, 4 * ChainB_num_, 4);
-  nodes__ChainB__p_end__ = assign_and_increment<double>(origin_ptr_, offset, 0 * 0, 4);
-  nodes__ChainA__step_ = assign_and_increment<double>(origin_ptr_, offset, 2 * ChainA_num_, 4);
-  nodes__ChainA__step_end__ = assign_and_increment<double>(origin_ptr_, offset, 0 * 0, 4);
-  nodes__ChainB__step_ = assign_and_increment<double>(origin_ptr_, offset, 4 * ChainB_num_, 4);
-  nodes__ChainB__step_end__ = assign_and_increment<double>(origin_ptr_, offset, 0 * 0, 4);
-  marker__w_start_ = assign_and_increment<double>(origin_ptr_, offset, 0 * 0, 4);
-  nodes__ChainA__w_ = assign_and_increment<double>(origin_ptr_, offset, 2 * ChainA_num_, 4);
-  nodes__ChainB__w_ = assign_and_increment<double>(origin_ptr_, offset, 4 * ChainB_num_, 4);
-  marker__w_end_ = assign_and_increment<double>(origin_ptr_, offset, 0 * 0, 1);
-  marker__r_0_start_ = assign_and_increment<double>(origin_ptr_, offset, 0 * 0, 4);
-  nodes__ChainA__r_0_ = assign_and_increment<double>(origin_ptr_, offset, 2 * ChainA_num_, 4);
-  nodes__ChainB__r_0_ = assign_and_increment<double>(origin_ptr_, offset, 4 * ChainB_num_, 4);
-  marker__r_0_end_ = assign_and_increment<double>(origin_ptr_, offset, 0 * 0, 4);
-  marker__r_k_start_ = assign_and_increment<double>(origin_ptr_, offset, 0 * 0, 4);
-  nodes__ChainA__r_k_ = assign_and_increment<double>(origin_ptr_, offset, 2 * ChainA_num_, 4);
-  nodes__ChainB__r_k_ = assign_and_increment<double>(origin_ptr_, offset, 4 * ChainB_num_, 4);
-  marker__r_k_end_ = assign_and_increment<double>(origin_ptr_, offset, 0 * 0, 4);
-  marker__Mp_start_ = assign_and_increment<double>(origin_ptr_, offset, 0 * 0, 4);
-  nodes__ChainA__Mp_ = assign_and_increment<double>(origin_ptr_, offset, 2 * ChainA_num_, 4);
-  nodes__ChainB__Mp_ = assign_and_increment<double>(origin_ptr_, offset, 4 * ChainB_num_, 4);
-  marker__Mp_end_ = assign_and_increment<double>(origin_ptr_, offset, 0 * 0, 4);
-  marker__precond_start_ = assign_and_increment<double>(origin_ptr_, offset, 0 * 0, 4);
+      assign_and_increment<double>(origin_ptr_.get(), offset, 6 * chain_coupling_num_, 4);
+  nodes__ChainA__z_ = assign_and_increment<double>(origin_ptr_.get(), offset, 2 * ChainA_num_, 4);
+  nodes__ChainA__z_end__ = assign_and_increment<double>(origin_ptr_.get(), offset, 0 * 0, 4);
+  nodes__ChainB__z_ = assign_and_increment<double>(origin_ptr_.get(), offset, 4 * ChainB_num_, 4);
+  nodes__ChainB__z_end__ = assign_and_increment<double>(origin_ptr_.get(), offset, 0 * 0, 4);
+  nodes__ChainA__p_ = assign_and_increment<double>(origin_ptr_.get(), offset, 2 * ChainA_num_, 4);
+  nodes__ChainA__p_end__ = assign_and_increment<double>(origin_ptr_.get(), offset, 0 * 0, 4);
+  nodes__ChainB__p_ = assign_and_increment<double>(origin_ptr_.get(), offset, 4 * ChainB_num_, 4);
+  nodes__ChainB__p_end__ = assign_and_increment<double>(origin_ptr_.get(), offset, 0 * 0, 4);
+  nodes__ChainA__step_ =
+      assign_and_increment<double>(origin_ptr_.get(), offset, 2 * ChainA_num_, 4);
+  nodes__ChainA__step_end__ = assign_and_increment<double>(origin_ptr_.get(), offset, 0 * 0, 4);
+  nodes__ChainB__step_ =
+      assign_and_increment<double>(origin_ptr_.get(), offset, 4 * ChainB_num_, 4);
+  nodes__ChainB__step_end__ = assign_and_increment<double>(origin_ptr_.get(), offset, 0 * 0, 4);
+  marker__w_start_ = assign_and_increment<double>(origin_ptr_.get(), offset, 0 * 0, 4);
+  nodes__ChainA__w_ = assign_and_increment<double>(origin_ptr_.get(), offset, 2 * ChainA_num_, 4);
+  nodes__ChainB__w_ = assign_and_increment<double>(origin_ptr_.get(), offset, 4 * ChainB_num_, 4);
+  marker__w_end_ = assign_and_increment<double>(origin_ptr_.get(), offset, 0 * 0, 1);
+  marker__r_0_start_ = assign_and_increment<double>(origin_ptr_.get(), offset, 0 * 0, 4);
+  nodes__ChainA__r_0_ = assign_and_increment<double>(origin_ptr_.get(), offset, 2 * ChainA_num_, 4);
+  nodes__ChainB__r_0_ = assign_and_increment<double>(origin_ptr_.get(), offset, 4 * ChainB_num_, 4);
+  marker__r_0_end_ = assign_and_increment<double>(origin_ptr_.get(), offset, 0 * 0, 4);
+  marker__r_k_start_ = assign_and_increment<double>(origin_ptr_.get(), offset, 0 * 0, 4);
+  nodes__ChainA__r_k_ = assign_and_increment<double>(origin_ptr_.get(), offset, 2 * ChainA_num_, 4);
+  nodes__ChainB__r_k_ = assign_and_increment<double>(origin_ptr_.get(), offset, 4 * ChainB_num_, 4);
+  marker__r_k_end_ = assign_and_increment<double>(origin_ptr_.get(), offset, 0 * 0, 4);
+  marker__Mp_start_ = assign_and_increment<double>(origin_ptr_.get(), offset, 0 * 0, 4);
+  nodes__ChainA__Mp_ = assign_and_increment<double>(origin_ptr_.get(), offset, 2 * ChainA_num_, 4);
+  nodes__ChainB__Mp_ = assign_and_increment<double>(origin_ptr_.get(), offset, 4 * ChainB_num_, 4);
+  marker__Mp_end_ = assign_and_increment<double>(origin_ptr_.get(), offset, 0 * 0, 4);
+  marker__precond_start_ = assign_and_increment<double>(origin_ptr_.get(), offset, 0 * 0, 4);
   nodes__ChainA__precond_diag_ =
-      assign_and_increment<double>(origin_ptr_, offset, 2 * ChainA_num_, 4);
+      assign_and_increment<double>(origin_ptr_.get(), offset, 2 * ChainA_num_, 4);
   nodes__ChainA__precond_tril_ =
-      assign_and_increment<double>(origin_ptr_, offset, 1 * ChainA_num_, 4);
+      assign_and_increment<double>(origin_ptr_.get(), offset, 1 * ChainA_num_, 4);
   nodes__ChainB__precond_diag_ =
-      assign_and_increment<double>(origin_ptr_, offset, 4 * ChainB_num_, 4);
+      assign_and_increment<double>(origin_ptr_.get(), offset, 4 * ChainB_num_, 4);
   nodes__ChainB__precond_tril_ =
-      assign_and_increment<double>(origin_ptr_, offset, 4 * ChainB_num_, 4);
-  marker__precond_end_ = assign_and_increment<double>(origin_ptr_, offset, 0 * 0, 1);
-  marker__jp_start_ = assign_and_increment<double>(origin_ptr_, offset, 0 * 0, 4);
+      assign_and_increment<double>(origin_ptr_.get(), offset, 4 * ChainB_num_, 4);
+  marker__precond_end_ = assign_and_increment<double>(origin_ptr_.get(), offset, 0 * 0, 1);
+  marker__jp_start_ = assign_and_increment<double>(origin_ptr_.get(), offset, 0 * 0, 4);
   facs__chain_a_link__jp_ =
-      assign_and_increment<double>(origin_ptr_, offset, 2 * chain_a_link_num_, 4);
+      assign_and_increment<double>(origin_ptr_.get(), offset, 2 * chain_a_link_num_, 4);
   facs__chain_a_prior__jp_ =
-      assign_and_increment<double>(origin_ptr_, offset, 2 * chain_a_prior_num_, 4);
+      assign_and_increment<double>(origin_ptr_.get(), offset, 2 * chain_a_prior_num_, 4);
   facs__chain_b_link__jp_ =
-      assign_and_increment<double>(origin_ptr_, offset, 4 * chain_b_link_num_, 4);
+      assign_and_increment<double>(origin_ptr_.get(), offset, 4 * chain_b_link_num_, 4);
   facs__chain_b_prior__jp_ =
-      assign_and_increment<double>(origin_ptr_, offset, 4 * chain_b_prior_num_, 4);
+      assign_and_increment<double>(origin_ptr_.get(), offset, 4 * chain_b_prior_num_, 4);
   facs__chain_coupling__jp_ =
-      assign_and_increment<double>(origin_ptr_, offset, 2 * chain_coupling_num_, 4);
-  marker__jp_end_ = assign_and_increment<double>(origin_ptr_, offset, 0 * 0, 1);
-  solver__current_diag_ = assign_and_increment<double>(origin_ptr_, offset, 1 * 1, 1);
-  solver__alpha_numerator_ = assign_and_increment<double>(origin_ptr_, offset, 1 * 1, 1);
-  solver__alpha_denominator_ = assign_and_increment<double>(origin_ptr_, offset, 1 * 1, 1);
-  solver__alpha_ = assign_and_increment<double>(origin_ptr_, offset, 1 * 1, 1);
-  solver__neg_alpha_ = assign_and_increment<double>(origin_ptr_, offset, 1 * 1, 1);
-  solver__beta_numerator_ = assign_and_increment<double>(origin_ptr_, offset, 1 * 1, 1);
-  solver__beta_ = assign_and_increment<double>(origin_ptr_, offset, 1 * 1, 1);
-  solver__r_0_norm2_tot_ = assign_and_increment<double>(origin_ptr_, offset, 1 * 1, 1);
-  solver__r_kp1_norm2_tot_ = assign_and_increment<double>(origin_ptr_, offset, 1 * 1, 1);
-  solver__pred_decrease_tot_ = assign_and_increment<double>(origin_ptr_, offset, 1 * 1, 1);
-  solver__res_tot_ = assign_and_increment<double>(origin_ptr_, offset, 1 * 1, 1);
+      assign_and_increment<double>(origin_ptr_.get(), offset, 2 * chain_coupling_num_, 4);
+  marker__jp_end_ = assign_and_increment<double>(origin_ptr_.get(), offset, 0 * 0, 1);
+  solver__current_diag_ = assign_and_increment<double>(origin_ptr_.get(), offset, 1 * 1, 1);
+  solver__alpha_numerator_ = assign_and_increment<double>(origin_ptr_.get(), offset, 1 * 1, 1);
+  solver__alpha_denominator_ = assign_and_increment<double>(origin_ptr_.get(), offset, 1 * 1, 1);
+  solver__alpha_ = assign_and_increment<double>(origin_ptr_.get(), offset, 1 * 1, 1);
+  solver__neg_alpha_ = assign_and_increment<double>(origin_ptr_.get(), offset, 1 * 1, 1);
+  solver__beta_numerator_ = assign_and_increment<double>(origin_ptr_.get(), offset, 1 * 1, 1);
+  solver__beta_ = assign_and_increment<double>(origin_ptr_.get(), offset, 1 * 1, 1);
+  solver__r_0_norm2_tot_ = assign_and_increment<double>(origin_ptr_.get(), offset, 1 * 1, 1);
+  solver__r_kp1_norm2_tot_ = assign_and_increment<double>(origin_ptr_.get(), offset, 1 * 1, 1);
+  solver__pred_decrease_tot_ = assign_and_increment<double>(origin_ptr_.get(), offset, 1 * 1, 1);
+  solver__res_tot_ = assign_and_increment<double>(origin_ptr_.get(), offset, 1 * 1, 1);
   nodes__ChainA__tridig_eq_ =
-      assign_and_increment<double>(origin_ptr_, offset, 20 * ChainA_num_, 4);
+      assign_and_increment<double>(origin_ptr_.get(), offset, 20 * ChainA_num_, 4);
   nodes__ChainB__tridig_eq_ =
-      assign_and_increment<double>(origin_ptr_, offset, 42 * ChainB_num_, 4);
+      assign_and_increment<double>(origin_ptr_.get(), offset, 42 * ChainB_num_, 4);
 
   scratch_inout_size_ = offset;  // sorting, sum,
-}
-
-GraphSolver::~GraphSolver() {
-  cudaSetDevice(device_id_);
-  cudaFree(origin_ptr_);
 }
 
 void GraphSolver::set_params(const SolverParams<double>& params) {
@@ -281,13 +283,14 @@ size_t GraphSolver::get_allocation_size() {
 }
 
 SolveResult GraphSolver::solve(bool print_progress, bool verbose_logging) {
-  cudaSetDevice(device_id_);
+  CASPAR_CUDA_CHECK(cudaSetDevice(device_id_));
   SolveResult result;
   result.exit_reason = ExitReason::MAX_ITERATIONS;
   double score_best;
   double score_best_pcg;
   double diag = params_.diag_init;
-  cudaMemcpy(solver__current_diag_, &diag, sizeof(double), cudaMemcpyHostToDevice);
+  CASPAR_CUDA_CHECK(
+      cudaMemcpy(solver__current_diag_, &diag, sizeof(double), cudaMemcpyHostToDevice));
 
   double up_scale = params_.diag_scaling_up;
   double quality;
@@ -360,7 +363,8 @@ SolveResult GraphSolver::solve(bool print_progress, bool verbose_logging) {
       double scale =
           std::max(params_.diag_scaling_down, 1.0f - quality_tmp * quality_tmp * quality_tmp);
       diag = std::max(params_.diag_min, diag * scale);
-      cudaMemcpy(solver__current_diag_, &diag, sizeof(double), cudaMemcpyHostToDevice);
+      CASPAR_CUDA_CHECK(
+          cudaMemcpy(solver__current_diag_, &diag, sizeof(double), cudaMemcpyHostToDevice));
       up_scale = params_.diag_scaling_up;
       score_best = score_best_pcg;
       step_accepted = true;
@@ -374,7 +378,8 @@ SolveResult GraphSolver::solve(bool print_progress, bool verbose_logging) {
         result.exit_reason = ExitReason::CONVERGED_DIAG_EXIT;
         break;
       }
-      cudaMemcpy(solver__current_diag_, &diag, sizeof(double), cudaMemcpyHostToDevice);
+      CASPAR_CUDA_CHECK(
+          cudaMemcpy(solver__current_diag_, &diag, sizeof(double), cudaMemcpyHostToDevice));
       up_scale *= 2;
     }
     const auto t_now = std::chrono::steady_clock::now();
@@ -413,6 +418,8 @@ SolveResult GraphSolver::solve(bool print_progress, bool verbose_logging) {
     }
   }
 
+  CASPAR_CUDA_CHECK(cudaGetLastError());
+  CASPAR_CUDA_CHECK(cudaStreamSynchronize(nullptr));
   const auto t_final = std::chrono::steady_clock::now();
   result.final_score = score_best;
   result.iteration_count = solver_iter_;
@@ -761,11 +768,14 @@ double GraphSolver::GetPredDecrease() {
 }
 
 void GraphSolver::finish_indices() {
+  CASPAR_CUDA_CHECK(cudaSetDevice(device_id_));
+  CASPAR_CUDA_CHECK(cudaGetLastError());
+  CASPAR_CUDA_CHECK(cudaStreamSynchronize(nullptr));
   indices_valid_ = true;
 }
 
 void GraphSolver::SetChainANum(const size_t num) {
-  cudaSetDevice(device_id_);
+  CASPAR_CUDA_CHECK(cudaSetDevice(device_id_));
   if (num > ChainA_num_max_) {
     throw std::runtime_error(std::to_string(num) + " > ChainA_num_max_");
   }
@@ -774,46 +784,50 @@ void GraphSolver::SetChainANum(const size_t num) {
 
 void GraphSolver::SetChainANodesFromStackedHost(const double* const data, const size_t offset,
                                                 const size_t num) {
-  cudaSetDevice(device_id_);
+  CASPAR_CUDA_CHECK(cudaSetDevice(device_id_));
   if (offset + num > ChainA_num_) {
     throw std::runtime_error(std::to_string(offset + num) + " > ChainA_num_");
   }
-  cudaMemcpy(marker__scratch_inout_, data, 2 * num * sizeof(double), cudaMemcpyHostToDevice);
-  ChainAStackedToCaspar(marker__scratch_inout_, nodes__ChainA__storage_current_, ChainA_num_max_,
-                        offset, num);
+  CASPAR_CUDA_CHECK(
+      cudaMemcpy(marker__scratch_inout_, data, 2 * num * sizeof(double), cudaMemcpyHostToDevice));
+  CASPAR_CUDA_CHECK(ChainAStackedToCaspar(marker__scratch_inout_, nodes__ChainA__storage_current_,
+                                          ChainA_num_max_, offset, num));
 }
 
 void GraphSolver::SetChainANodesFromStackedDevice(const double* const data, const size_t offset,
                                                   const size_t num) {
-  cudaSetDevice(device_id_);
+  CASPAR_CUDA_CHECK(cudaSetDevice(device_id_));
   if (offset + num > ChainA_num_) {
     throw std::runtime_error(std::to_string(offset + num) + " > ChainA_num_");
   }
-  ChainAStackedToCaspar(data, nodes__ChainA__storage_current_, ChainA_num_max_, offset, num);
+  CASPAR_CUDA_CHECK(
+      ChainAStackedToCaspar(data, nodes__ChainA__storage_current_, ChainA_num_max_, offset, num));
 }
 
 void GraphSolver::GetChainANodesToStackedHost(double* const data, const size_t offset,
                                               const size_t num) {
-  cudaSetDevice(device_id_);
+  CASPAR_CUDA_CHECK(cudaSetDevice(device_id_));
   if (offset + num > ChainA_num_) {
     throw std::runtime_error(std::to_string(offset + num) + " > ChainA_num_");
   }
-  ChainACasparToStacked(nodes__ChainA__storage_current_, marker__scratch_inout_, ChainA_num_max_,
-                        offset, num);
-  cudaMemcpy(data, marker__scratch_inout_, 2 * num * sizeof(double), cudaMemcpyDeviceToHost);
+  CASPAR_CUDA_CHECK(ChainACasparToStacked(nodes__ChainA__storage_current_, marker__scratch_inout_,
+                                          ChainA_num_max_, offset, num));
+  CASPAR_CUDA_CHECK(
+      cudaMemcpy(data, marker__scratch_inout_, 2 * num * sizeof(double), cudaMemcpyDeviceToHost));
 }
 
 void GraphSolver::GetChainANodesToStackedDevice(double* const data, const size_t offset,
                                                 const size_t num) {
-  cudaSetDevice(device_id_);
+  CASPAR_CUDA_CHECK(cudaSetDevice(device_id_));
   if (offset + num > ChainA_num_) {
     throw std::runtime_error(std::to_string(offset + num) + " > ChainA_num_");
   }
-  ChainACasparToStacked(nodes__ChainA__storage_current_, data, ChainA_num_max_, offset, num);
+  CASPAR_CUDA_CHECK(
+      ChainACasparToStacked(nodes__ChainA__storage_current_, data, ChainA_num_max_, offset, num));
 }
 
 void GraphSolver::SetChainBNum(const size_t num) {
-  cudaSetDevice(device_id_);
+  CASPAR_CUDA_CHECK(cudaSetDevice(device_id_));
   if (num > ChainB_num_max_) {
     throw std::runtime_error(std::to_string(num) + " > ChainB_num_max_");
   }
@@ -822,42 +836,46 @@ void GraphSolver::SetChainBNum(const size_t num) {
 
 void GraphSolver::SetChainBNodesFromStackedHost(const double* const data, const size_t offset,
                                                 const size_t num) {
-  cudaSetDevice(device_id_);
+  CASPAR_CUDA_CHECK(cudaSetDevice(device_id_));
   if (offset + num > ChainB_num_) {
     throw std::runtime_error(std::to_string(offset + num) + " > ChainB_num_");
   }
-  cudaMemcpy(marker__scratch_inout_, data, 3 * num * sizeof(double), cudaMemcpyHostToDevice);
-  ChainBStackedToCaspar(marker__scratch_inout_, nodes__ChainB__storage_current_, ChainB_num_max_,
-                        offset, num);
+  CASPAR_CUDA_CHECK(
+      cudaMemcpy(marker__scratch_inout_, data, 3 * num * sizeof(double), cudaMemcpyHostToDevice));
+  CASPAR_CUDA_CHECK(ChainBStackedToCaspar(marker__scratch_inout_, nodes__ChainB__storage_current_,
+                                          ChainB_num_max_, offset, num));
 }
 
 void GraphSolver::SetChainBNodesFromStackedDevice(const double* const data, const size_t offset,
                                                   const size_t num) {
-  cudaSetDevice(device_id_);
+  CASPAR_CUDA_CHECK(cudaSetDevice(device_id_));
   if (offset + num > ChainB_num_) {
     throw std::runtime_error(std::to_string(offset + num) + " > ChainB_num_");
   }
-  ChainBStackedToCaspar(data, nodes__ChainB__storage_current_, ChainB_num_max_, offset, num);
+  CASPAR_CUDA_CHECK(
+      ChainBStackedToCaspar(data, nodes__ChainB__storage_current_, ChainB_num_max_, offset, num));
 }
 
 void GraphSolver::GetChainBNodesToStackedHost(double* const data, const size_t offset,
                                               const size_t num) {
-  cudaSetDevice(device_id_);
+  CASPAR_CUDA_CHECK(cudaSetDevice(device_id_));
   if (offset + num > ChainB_num_) {
     throw std::runtime_error(std::to_string(offset + num) + " > ChainB_num_");
   }
-  ChainBCasparToStacked(nodes__ChainB__storage_current_, marker__scratch_inout_, ChainB_num_max_,
-                        offset, num);
-  cudaMemcpy(data, marker__scratch_inout_, 3 * num * sizeof(double), cudaMemcpyDeviceToHost);
+  CASPAR_CUDA_CHECK(ChainBCasparToStacked(nodes__ChainB__storage_current_, marker__scratch_inout_,
+                                          ChainB_num_max_, offset, num));
+  CASPAR_CUDA_CHECK(
+      cudaMemcpy(data, marker__scratch_inout_, 3 * num * sizeof(double), cudaMemcpyDeviceToHost));
 }
 
 void GraphSolver::GetChainBNodesToStackedDevice(double* const data, const size_t offset,
                                                 const size_t num) {
-  cudaSetDevice(device_id_);
+  CASPAR_CUDA_CHECK(cudaSetDevice(device_id_));
   if (offset + num > ChainB_num_) {
     throw std::runtime_error(std::to_string(offset + num) + " > ChainB_num_");
   }
-  ChainBCasparToStacked(nodes__ChainB__storage_current_, data, ChainB_num_max_, offset, num);
+  CASPAR_CUDA_CHECK(
+      ChainBCasparToStacked(nodes__ChainB__storage_current_, data, ChainB_num_max_, offset, num));
 }
 
 void GraphSolver::SetChainALinkNum(const size_t num) {
@@ -868,43 +886,47 @@ void GraphSolver::SetChainALinkNum(const size_t num) {
 }
 void GraphSolver::SetChainALinkWeightDataFromStackedHost(const double* const data, size_t offset,
                                                          size_t num) {
-  cudaSetDevice(device_id_);
+  CASPAR_CUDA_CHECK(cudaSetDevice(device_id_));
   if (offset + num > chain_a_link_num_max_) {
     throw std::runtime_error(std::to_string(offset + num) + " > chain_a_link_num_max_");
   }
-  cudaMemcpy(marker__scratch_inout_, data, 4 * num * sizeof(double), cudaMemcpyHostToDevice);
-  Matrix22StackedToCaspar(marker__scratch_inout_, facs__chain_a_link__args__weight__data_,
-                          chain_a_link_num_max_, offset, num);
+  CASPAR_CUDA_CHECK(
+      cudaMemcpy(marker__scratch_inout_, data, 4 * num * sizeof(double), cudaMemcpyHostToDevice));
+  CASPAR_CUDA_CHECK(Matrix22StackedToCaspar(marker__scratch_inout_,
+                                            facs__chain_a_link__args__weight__data_,
+                                            chain_a_link_num_max_, offset, num));
 }
 
 void GraphSolver::SetChainALinkWeightDataFromStackedDevice(const double* const data, size_t offset,
                                                            size_t num) {
-  cudaSetDevice(device_id_);
+  CASPAR_CUDA_CHECK(cudaSetDevice(device_id_));
   if (offset + num > chain_a_link_num_max_) {
     throw std::runtime_error(std::to_string(offset + num) + " > chain_a_link_num_max_");
   }
-  Matrix22StackedToCaspar(data, facs__chain_a_link__args__weight__data_, chain_a_link_num_max_,
-                          offset, num);
+  CASPAR_CUDA_CHECK(Matrix22StackedToCaspar(data, facs__chain_a_link__args__weight__data_,
+                                            chain_a_link_num_max_, offset, num));
 }
 void GraphSolver::SetChainALinkOffsetDataFromStackedHost(const double* const data, size_t offset,
                                                          size_t num) {
-  cudaSetDevice(device_id_);
+  CASPAR_CUDA_CHECK(cudaSetDevice(device_id_));
   if (offset + num > chain_a_link_num_max_) {
     throw std::runtime_error(std::to_string(offset + num) + " > chain_a_link_num_max_");
   }
-  cudaMemcpy(marker__scratch_inout_, data, 2 * num * sizeof(double), cudaMemcpyHostToDevice);
-  Matrix21StackedToCaspar(marker__scratch_inout_, facs__chain_a_link__args__offset__data_,
-                          chain_a_link_num_max_, offset, num);
+  CASPAR_CUDA_CHECK(
+      cudaMemcpy(marker__scratch_inout_, data, 2 * num * sizeof(double), cudaMemcpyHostToDevice));
+  CASPAR_CUDA_CHECK(Matrix21StackedToCaspar(marker__scratch_inout_,
+                                            facs__chain_a_link__args__offset__data_,
+                                            chain_a_link_num_max_, offset, num));
 }
 
 void GraphSolver::SetChainALinkOffsetDataFromStackedDevice(const double* const data, size_t offset,
                                                            size_t num) {
-  cudaSetDevice(device_id_);
+  CASPAR_CUDA_CHECK(cudaSetDevice(device_id_));
   if (offset + num > chain_a_link_num_max_) {
     throw std::runtime_error(std::to_string(offset + num) + " > chain_a_link_num_max_");
   }
-  Matrix21StackedToCaspar(data, facs__chain_a_link__args__offset__data_, chain_a_link_num_max_,
-                          offset, num);
+  CASPAR_CUDA_CHECK(Matrix21StackedToCaspar(data, facs__chain_a_link__args__offset__data_,
+                                            chain_a_link_num_max_, offset, num));
 }
 void GraphSolver::SetChainAPriorNum(const size_t num) {
   if (num > chain_a_prior_num_max_) {
@@ -913,20 +935,20 @@ void GraphSolver::SetChainAPriorNum(const size_t num) {
   chain_a_prior_num_ = num;
 }
 void GraphSolver::SetChainAPriorAIndicesFromHost(const unsigned int* const indices, size_t num) {
-  cudaSetDevice(device_id_);
+  CASPAR_CUDA_CHECK(cudaSetDevice(device_id_));
   if (num != chain_a_prior_num_) {
     throw std::runtime_error(
         std::to_string(num) +
         " != chain_a_prior_num_. Use Setchain_a_priorNum before setting indices.");
   }
-  cudaMemcpy(reinterpret_cast<unsigned int*>(marker__scratch_inout_), indices,
-             num * sizeof(unsigned int), cudaMemcpyHostToDevice);
+  CASPAR_CUDA_CHECK(cudaMemcpy(reinterpret_cast<unsigned int*>(marker__scratch_inout_), indices,
+                               num * sizeof(unsigned int), cudaMemcpyHostToDevice));
   SetChainAPriorAIndicesFromDevice(reinterpret_cast<unsigned int*>(marker__scratch_inout_), num);
 }
 
 void GraphSolver::SetChainAPriorAIndicesFromDevice(const unsigned int* const indices, size_t num) {
   indices_valid_ = false;
-  cudaSetDevice(device_id_);
+  CASPAR_CUDA_CHECK(cudaSetDevice(device_id_));
 
   if (num != chain_a_prior_num_) {
     throw std::runtime_error(
@@ -944,23 +966,25 @@ void GraphSolver::SetChainAPriorAIndicesFromDevice(const unsigned int* const ind
 }
 void GraphSolver::SetChainAPriorTargetDataFromStackedHost(const double* const data, size_t offset,
                                                           size_t num) {
-  cudaSetDevice(device_id_);
+  CASPAR_CUDA_CHECK(cudaSetDevice(device_id_));
   if (offset + num > chain_a_prior_num_max_) {
     throw std::runtime_error(std::to_string(offset + num) + " > chain_a_prior_num_max_");
   }
-  cudaMemcpy(marker__scratch_inout_, data, 2 * num * sizeof(double), cudaMemcpyHostToDevice);
-  Matrix21StackedToCaspar(marker__scratch_inout_, facs__chain_a_prior__args__target__data_,
-                          chain_a_prior_num_max_, offset, num);
+  CASPAR_CUDA_CHECK(
+      cudaMemcpy(marker__scratch_inout_, data, 2 * num * sizeof(double), cudaMemcpyHostToDevice));
+  CASPAR_CUDA_CHECK(Matrix21StackedToCaspar(marker__scratch_inout_,
+                                            facs__chain_a_prior__args__target__data_,
+                                            chain_a_prior_num_max_, offset, num));
 }
 
 void GraphSolver::SetChainAPriorTargetDataFromStackedDevice(const double* const data, size_t offset,
                                                             size_t num) {
-  cudaSetDevice(device_id_);
+  CASPAR_CUDA_CHECK(cudaSetDevice(device_id_));
   if (offset + num > chain_a_prior_num_max_) {
     throw std::runtime_error(std::to_string(offset + num) + " > chain_a_prior_num_max_");
   }
-  Matrix21StackedToCaspar(data, facs__chain_a_prior__args__target__data_, chain_a_prior_num_max_,
-                          offset, num);
+  CASPAR_CUDA_CHECK(Matrix21StackedToCaspar(data, facs__chain_a_prior__args__target__data_,
+                                            chain_a_prior_num_max_, offset, num));
 }
 void GraphSolver::SetChainBLinkNum(const size_t num) {
   if (num > chain_b_link_num_max_) {
@@ -970,43 +994,47 @@ void GraphSolver::SetChainBLinkNum(const size_t num) {
 }
 void GraphSolver::SetChainBLinkWeightDataFromStackedHost(const double* const data, size_t offset,
                                                          size_t num) {
-  cudaSetDevice(device_id_);
+  CASPAR_CUDA_CHECK(cudaSetDevice(device_id_));
   if (offset + num > chain_b_link_num_max_) {
     throw std::runtime_error(std::to_string(offset + num) + " > chain_b_link_num_max_");
   }
-  cudaMemcpy(marker__scratch_inout_, data, 9 * num * sizeof(double), cudaMemcpyHostToDevice);
-  Matrix33StackedToCaspar(marker__scratch_inout_, facs__chain_b_link__args__weight__data_,
-                          chain_b_link_num_max_, offset, num);
+  CASPAR_CUDA_CHECK(
+      cudaMemcpy(marker__scratch_inout_, data, 9 * num * sizeof(double), cudaMemcpyHostToDevice));
+  CASPAR_CUDA_CHECK(Matrix33StackedToCaspar(marker__scratch_inout_,
+                                            facs__chain_b_link__args__weight__data_,
+                                            chain_b_link_num_max_, offset, num));
 }
 
 void GraphSolver::SetChainBLinkWeightDataFromStackedDevice(const double* const data, size_t offset,
                                                            size_t num) {
-  cudaSetDevice(device_id_);
+  CASPAR_CUDA_CHECK(cudaSetDevice(device_id_));
   if (offset + num > chain_b_link_num_max_) {
     throw std::runtime_error(std::to_string(offset + num) + " > chain_b_link_num_max_");
   }
-  Matrix33StackedToCaspar(data, facs__chain_b_link__args__weight__data_, chain_b_link_num_max_,
-                          offset, num);
+  CASPAR_CUDA_CHECK(Matrix33StackedToCaspar(data, facs__chain_b_link__args__weight__data_,
+                                            chain_b_link_num_max_, offset, num));
 }
 void GraphSolver::SetChainBLinkOffsetDataFromStackedHost(const double* const data, size_t offset,
                                                          size_t num) {
-  cudaSetDevice(device_id_);
+  CASPAR_CUDA_CHECK(cudaSetDevice(device_id_));
   if (offset + num > chain_b_link_num_max_) {
     throw std::runtime_error(std::to_string(offset + num) + " > chain_b_link_num_max_");
   }
-  cudaMemcpy(marker__scratch_inout_, data, 3 * num * sizeof(double), cudaMemcpyHostToDevice);
-  Matrix31StackedToCaspar(marker__scratch_inout_, facs__chain_b_link__args__offset__data_,
-                          chain_b_link_num_max_, offset, num);
+  CASPAR_CUDA_CHECK(
+      cudaMemcpy(marker__scratch_inout_, data, 3 * num * sizeof(double), cudaMemcpyHostToDevice));
+  CASPAR_CUDA_CHECK(Matrix31StackedToCaspar(marker__scratch_inout_,
+                                            facs__chain_b_link__args__offset__data_,
+                                            chain_b_link_num_max_, offset, num));
 }
 
 void GraphSolver::SetChainBLinkOffsetDataFromStackedDevice(const double* const data, size_t offset,
                                                            size_t num) {
-  cudaSetDevice(device_id_);
+  CASPAR_CUDA_CHECK(cudaSetDevice(device_id_));
   if (offset + num > chain_b_link_num_max_) {
     throw std::runtime_error(std::to_string(offset + num) + " > chain_b_link_num_max_");
   }
-  Matrix31StackedToCaspar(data, facs__chain_b_link__args__offset__data_, chain_b_link_num_max_,
-                          offset, num);
+  CASPAR_CUDA_CHECK(Matrix31StackedToCaspar(data, facs__chain_b_link__args__offset__data_,
+                                            chain_b_link_num_max_, offset, num));
 }
 void GraphSolver::SetChainBPriorNum(const size_t num) {
   if (num > chain_b_prior_num_max_) {
@@ -1015,20 +1043,20 @@ void GraphSolver::SetChainBPriorNum(const size_t num) {
   chain_b_prior_num_ = num;
 }
 void GraphSolver::SetChainBPriorBIndicesFromHost(const unsigned int* const indices, size_t num) {
-  cudaSetDevice(device_id_);
+  CASPAR_CUDA_CHECK(cudaSetDevice(device_id_));
   if (num != chain_b_prior_num_) {
     throw std::runtime_error(
         std::to_string(num) +
         " != chain_b_prior_num_. Use Setchain_b_priorNum before setting indices.");
   }
-  cudaMemcpy(reinterpret_cast<unsigned int*>(marker__scratch_inout_), indices,
-             num * sizeof(unsigned int), cudaMemcpyHostToDevice);
+  CASPAR_CUDA_CHECK(cudaMemcpy(reinterpret_cast<unsigned int*>(marker__scratch_inout_), indices,
+                               num * sizeof(unsigned int), cudaMemcpyHostToDevice));
   SetChainBPriorBIndicesFromDevice(reinterpret_cast<unsigned int*>(marker__scratch_inout_), num);
 }
 
 void GraphSolver::SetChainBPriorBIndicesFromDevice(const unsigned int* const indices, size_t num) {
   indices_valid_ = false;
-  cudaSetDevice(device_id_);
+  CASPAR_CUDA_CHECK(cudaSetDevice(device_id_));
 
   if (num != chain_b_prior_num_) {
     throw std::runtime_error(
@@ -1046,23 +1074,25 @@ void GraphSolver::SetChainBPriorBIndicesFromDevice(const unsigned int* const ind
 }
 void GraphSolver::SetChainBPriorTargetDataFromStackedHost(const double* const data, size_t offset,
                                                           size_t num) {
-  cudaSetDevice(device_id_);
+  CASPAR_CUDA_CHECK(cudaSetDevice(device_id_));
   if (offset + num > chain_b_prior_num_max_) {
     throw std::runtime_error(std::to_string(offset + num) + " > chain_b_prior_num_max_");
   }
-  cudaMemcpy(marker__scratch_inout_, data, 3 * num * sizeof(double), cudaMemcpyHostToDevice);
-  Matrix31StackedToCaspar(marker__scratch_inout_, facs__chain_b_prior__args__target__data_,
-                          chain_b_prior_num_max_, offset, num);
+  CASPAR_CUDA_CHECK(
+      cudaMemcpy(marker__scratch_inout_, data, 3 * num * sizeof(double), cudaMemcpyHostToDevice));
+  CASPAR_CUDA_CHECK(Matrix31StackedToCaspar(marker__scratch_inout_,
+                                            facs__chain_b_prior__args__target__data_,
+                                            chain_b_prior_num_max_, offset, num));
 }
 
 void GraphSolver::SetChainBPriorTargetDataFromStackedDevice(const double* const data, size_t offset,
                                                             size_t num) {
-  cudaSetDevice(device_id_);
+  CASPAR_CUDA_CHECK(cudaSetDevice(device_id_));
   if (offset + num > chain_b_prior_num_max_) {
     throw std::runtime_error(std::to_string(offset + num) + " > chain_b_prior_num_max_");
   }
-  Matrix31StackedToCaspar(data, facs__chain_b_prior__args__target__data_, chain_b_prior_num_max_,
-                          offset, num);
+  CASPAR_CUDA_CHECK(Matrix31StackedToCaspar(data, facs__chain_b_prior__args__target__data_,
+                                            chain_b_prior_num_max_, offset, num));
 }
 void GraphSolver::SetChainCouplingNum(const size_t num) {
   if (num > chain_coupling_num_max_) {
@@ -1071,21 +1101,21 @@ void GraphSolver::SetChainCouplingNum(const size_t num) {
   chain_coupling_num_ = num;
 }
 void GraphSolver::SetChainCouplingAIndicesFromHost(const unsigned int* const indices, size_t num) {
-  cudaSetDevice(device_id_);
+  CASPAR_CUDA_CHECK(cudaSetDevice(device_id_));
   if (num != chain_coupling_num_) {
     throw std::runtime_error(
         std::to_string(num) +
         " != chain_coupling_num_. Use Setchain_couplingNum before setting indices.");
   }
-  cudaMemcpy(reinterpret_cast<unsigned int*>(marker__scratch_inout_), indices,
-             num * sizeof(unsigned int), cudaMemcpyHostToDevice);
+  CASPAR_CUDA_CHECK(cudaMemcpy(reinterpret_cast<unsigned int*>(marker__scratch_inout_), indices,
+                               num * sizeof(unsigned int), cudaMemcpyHostToDevice));
   SetChainCouplingAIndicesFromDevice(reinterpret_cast<unsigned int*>(marker__scratch_inout_), num);
 }
 
 void GraphSolver::SetChainCouplingAIndicesFromDevice(const unsigned int* const indices,
                                                      size_t num) {
   indices_valid_ = false;
-  cudaSetDevice(device_id_);
+  CASPAR_CUDA_CHECK(cudaSetDevice(device_id_));
 
   if (num != chain_coupling_num_) {
     throw std::runtime_error(
@@ -1102,21 +1132,21 @@ void GraphSolver::SetChainCouplingAIndicesFromDevice(const unsigned int* const i
   SharedIndices(indices, facs__chain_coupling__args__a__idx_shared_, num);
 }
 void GraphSolver::SetChainCouplingBIndicesFromHost(const unsigned int* const indices, size_t num) {
-  cudaSetDevice(device_id_);
+  CASPAR_CUDA_CHECK(cudaSetDevice(device_id_));
   if (num != chain_coupling_num_) {
     throw std::runtime_error(
         std::to_string(num) +
         " != chain_coupling_num_. Use Setchain_couplingNum before setting indices.");
   }
-  cudaMemcpy(reinterpret_cast<unsigned int*>(marker__scratch_inout_), indices,
-             num * sizeof(unsigned int), cudaMemcpyHostToDevice);
+  CASPAR_CUDA_CHECK(cudaMemcpy(reinterpret_cast<unsigned int*>(marker__scratch_inout_), indices,
+                               num * sizeof(unsigned int), cudaMemcpyHostToDevice));
   SetChainCouplingBIndicesFromDevice(reinterpret_cast<unsigned int*>(marker__scratch_inout_), num);
 }
 
 void GraphSolver::SetChainCouplingBIndicesFromDevice(const unsigned int* const indices,
                                                      size_t num) {
   indices_valid_ = false;
-  cudaSetDevice(device_id_);
+  CASPAR_CUDA_CHECK(cudaSetDevice(device_id_));
 
   if (num != chain_coupling_num_) {
     throw std::runtime_error(
@@ -1134,43 +1164,47 @@ void GraphSolver::SetChainCouplingBIndicesFromDevice(const unsigned int* const i
 }
 void GraphSolver::SetChainCouplingWeightDataFromStackedHost(const double* const data, size_t offset,
                                                             size_t num) {
-  cudaSetDevice(device_id_);
+  CASPAR_CUDA_CHECK(cudaSetDevice(device_id_));
   if (offset + num > chain_coupling_num_max_) {
     throw std::runtime_error(std::to_string(offset + num) + " > chain_coupling_num_max_");
   }
-  cudaMemcpy(marker__scratch_inout_, data, 6 * num * sizeof(double), cudaMemcpyHostToDevice);
-  Matrix23StackedToCaspar(marker__scratch_inout_, facs__chain_coupling__args__weight__data_,
-                          chain_coupling_num_max_, offset, num);
+  CASPAR_CUDA_CHECK(
+      cudaMemcpy(marker__scratch_inout_, data, 6 * num * sizeof(double), cudaMemcpyHostToDevice));
+  CASPAR_CUDA_CHECK(Matrix23StackedToCaspar(marker__scratch_inout_,
+                                            facs__chain_coupling__args__weight__data_,
+                                            chain_coupling_num_max_, offset, num));
 }
 
 void GraphSolver::SetChainCouplingWeightDataFromStackedDevice(const double* const data,
                                                               size_t offset, size_t num) {
-  cudaSetDevice(device_id_);
+  CASPAR_CUDA_CHECK(cudaSetDevice(device_id_));
   if (offset + num > chain_coupling_num_max_) {
     throw std::runtime_error(std::to_string(offset + num) + " > chain_coupling_num_max_");
   }
-  Matrix23StackedToCaspar(data, facs__chain_coupling__args__weight__data_, chain_coupling_num_max_,
-                          offset, num);
+  CASPAR_CUDA_CHECK(Matrix23StackedToCaspar(data, facs__chain_coupling__args__weight__data_,
+                                            chain_coupling_num_max_, offset, num));
 }
 void GraphSolver::SetChainCouplingOffsetDataFromStackedHost(const double* const data, size_t offset,
                                                             size_t num) {
-  cudaSetDevice(device_id_);
+  CASPAR_CUDA_CHECK(cudaSetDevice(device_id_));
   if (offset + num > chain_coupling_num_max_) {
     throw std::runtime_error(std::to_string(offset + num) + " > chain_coupling_num_max_");
   }
-  cudaMemcpy(marker__scratch_inout_, data, 2 * num * sizeof(double), cudaMemcpyHostToDevice);
-  Matrix21StackedToCaspar(marker__scratch_inout_, facs__chain_coupling__args__offset__data_,
-                          chain_coupling_num_max_, offset, num);
+  CASPAR_CUDA_CHECK(
+      cudaMemcpy(marker__scratch_inout_, data, 2 * num * sizeof(double), cudaMemcpyHostToDevice));
+  CASPAR_CUDA_CHECK(Matrix21StackedToCaspar(marker__scratch_inout_,
+                                            facs__chain_coupling__args__offset__data_,
+                                            chain_coupling_num_max_, offset, num));
 }
 
 void GraphSolver::SetChainCouplingOffsetDataFromStackedDevice(const double* const data,
                                                               size_t offset, size_t num) {
-  cudaSetDevice(device_id_);
+  CASPAR_CUDA_CHECK(cudaSetDevice(device_id_));
   if (offset + num > chain_coupling_num_max_) {
     throw std::runtime_error(std::to_string(offset + num) + " > chain_coupling_num_max_");
   }
-  Matrix21StackedToCaspar(data, facs__chain_coupling__args__offset__data_, chain_coupling_num_max_,
-                          offset, num);
+  CASPAR_CUDA_CHECK(Matrix21StackedToCaspar(data, facs__chain_coupling__args__offset__data_,
+                                            chain_coupling_num_max_, offset, num));
 }
 
 size_t GraphSolver::get_nbytes() {
