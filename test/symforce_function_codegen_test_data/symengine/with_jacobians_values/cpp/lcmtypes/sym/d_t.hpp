@@ -25,7 +25,7 @@ namespace sym
 class d_t
 {
     public:
-        double x;
+        double x{};
 
         ::eigen_lcm::Vector2d y;
 

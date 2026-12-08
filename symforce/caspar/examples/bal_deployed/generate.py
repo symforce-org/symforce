@@ -54,4 +54,5 @@ def fac_reprojection(
 
 
 if __name__ == "__main__":
+    symforce.configure_logger()
     caslib.generate(Path(__file__).resolve().parent / "generated")

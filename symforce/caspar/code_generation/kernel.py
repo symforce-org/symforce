@@ -5,10 +5,10 @@
 
 from __future__ import annotations
 
-import logging
 import re
 from pathlib import Path
 
+from symforce import logger
 from symforce.python_util import parts_to_pascal
 
 from ..code_formulation.dabseg_from_accessors import make_dabseg
@@ -82,7 +82,7 @@ class Kernel:
                 "e.g. indexed constants, or a smaller dtype."
             )
         if self.dynamic_shared_bytes > DEFAULT_SHARED_BYTES_PER_BLOCK:
-            logging.warning(
+            logger.warning(
                 "Kernel %s needs %d bytes of shared memory per block, above the %d every GPU "
                 "supports; it will only launch on GPUs with a larger opt-in limit (e.g. 64 KB on "
                 "sm_75, 99 KB on sm_86, 163 KB on sm_80).",

@@ -10,6 +10,26 @@ from dataclasses import field
 import symforce.symbolic as sf
 from symforce import jacobian_helpers
 from symforce import typing as T
+from symforce.ops import LieGroupOps
+from symforce.ops import StorageOps
+
+
+def _independent_inputs(residual: sf.Matrix, inputs: T.Sequence[T.Element]) -> T.List[bool]:
+    """
+    For each input, returns true if none of the input's symbols appear in the residual
+    """
+    residual_symbols = sf.S(residual.mat).free_symbols
+    return [
+        all(
+            sf.S(element).free_symbols.isdisjoint(residual_symbols)
+            for element in StorageOps.to_storage(input_element)
+        )
+        for input_element in inputs
+    ]
+
+
+def _zero_jacobian(residual: sf.Matrix, input_element: T.Element) -> sf.Matrix:
+    return sf.M.zeros(LieGroupOps.tangent_dim(residual), LieGroupOps.tangent_dim(input_element))
 
 
 @dataclass
@@ -46,9 +66,20 @@ class ResidualBlock:
                      storage_D_tangent require epsilon arguements.
 
         Returns:
-            Sequence of jacobians of the residual with respect to each entry in inputs
+            Sequence of jacobians of the residual with respect to each entry in inputs, zero without
+            differentiating for each input whose storage shares no free symbols with the residual
         """
-        return jacobian_helpers.tangent_jacobians(self.residual, inputs, epsilon=epsilon)
+        independent = _independent_inputs(self.residual, inputs)
+        dependent_inputs = [
+            input_element for input_element, skip in zip(inputs, independent) if not skip
+        ]
+        dependent_jacobians = iter(
+            jacobian_helpers.tangent_jacobians(self.residual, dependent_inputs, epsilon=epsilon)
+        )
+        return [
+            _zero_jacobian(self.residual, input_element) if skip else next(dependent_jacobians)
+            for input_element, skip in zip(inputs, independent)
+        ]
 
     def set_metadata(self, key: str, value: T.Any) -> ResidualBlock:
         """
@@ -103,13 +134,17 @@ class ResidualBlockWithCustomJacobian(ResidualBlock):
                      storage_D_tangent require epsilon arguements.
 
         Returns:
-            Sequence of jacobians of the residual with respect to each entry in inputs
+            Sequence of jacobians of the residual with respect to each entry in inputs, zero without
+            differentiating for each input whose storage shares no free symbols with the residual
         """
+        independent = _independent_inputs(self.residual, inputs)
         residual_jacobians = []
         for i, input_element in enumerate(inputs):
             if input_element in self.custom_jacobians:
                 # The user provided a derivative with respect to this input
                 residual_jacobians.append(self.custom_jacobians[input_element])
+            elif independent[i]:
+                residual_jacobians.append(_zero_jacobian(self.residual, input_element))
             else:
                 # The user did not provide a derivative with respect to this input.  So,
                 # compute it.  If it's nonzero, raise an error, since the user probably

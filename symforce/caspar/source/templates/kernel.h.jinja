@@ -6,7 +6,17 @@
 
 #include "cuda_to_hip.h"
 
+{% set ns = namespace(uses_shared_index=false) %}
+{% for desc in kernel.accessors %}
+{% for typ in desc.kernel_sig.values() %}
+{% if "SharedIndex" in typ %}
+{% set ns.uses_shared_index = true %}
+{% endif %}
+{% endfor %}
+{% endfor %}
+{% if ns.uses_shared_index %}
 #include "shared_indices.h"
+{% endif %}
 
 namespace caspar {
 

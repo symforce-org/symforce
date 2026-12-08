@@ -373,7 +373,9 @@ class StructType:
             for member in struct.members
             if not isinstance(member, ConstMember)
         ]
-        self.proto_fields = [field for field in self.fields if field.field_id is not None]
+        self.proto_fields = [field for field in self.fields if field.field_id is not None] + [
+            StructField(self, member, type_map, args) for member in struct.proto_only_members
+        ]
 
         # names for templating
         self.definition_name = f"{package.name}.{struct.name}"
@@ -433,13 +435,17 @@ class StructType:
 
     @property
     def referenced_structs(self):
+        converted_types = {field.referenced_type for field in self.fields}
         return [
             referenced_type
             for referenced_type in self.referenced_types
-            if isinstance(referenced_type, StructType)
-            or (
-                isinstance(referenced_type, ForeignType)
-                and referenced_type.protolcm_include_path != ""
+            if referenced_type in converted_types
+            and (
+                isinstance(referenced_type, StructType)
+                or (
+                    isinstance(referenced_type, ForeignType)
+                    and referenced_type.protolcm_include_path != ""
+                )
             )
         ]
 

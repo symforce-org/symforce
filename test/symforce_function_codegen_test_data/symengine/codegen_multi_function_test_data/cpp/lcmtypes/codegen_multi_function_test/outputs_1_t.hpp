@@ -28,11 +28,11 @@ namespace codegen_multi_function_test
 class outputs_1_t
 {
     public:
-        double foo;
+        double foo{};
 
-        double bar;
+        double bar{};
 
-        std::array< double, 3 > scalar_vec_out;
+        std::array< double, 3 > scalar_vec_out{};
 
         std::array< ::codegen_multi_function_test::values_vec_t, 3 > values_vec_out;
 

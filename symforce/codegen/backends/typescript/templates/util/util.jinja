@@ -36,10 +36,95 @@
                 number[][]
             {% endif %}
         {% endif %}
+    {%- elif issubclass(T, Values) -%}
+        { {%- for key, value in T_or_value.items() %} {{ key }}: {{ format_typename(value, key, true) }};{% endfor %} }
+    {%- elif is_sequence(T_or_value) and output -%}
+        {{ format_typename(T_or_value[0], name, true) }}[]
     {%- else -%}
         {{ raise("Unsupported type {} for value {}".format(T, name)) }}
     {%- endif -%}
 {% endmacro -%}
+
+{# ------------------------------------------------------------------------- #}
+
+{# Convert a struct input, or a field of one, to the emitted TypeScript type string, matching how
+ # the generated code accesses it. Arrays are fixed-length readonly tuples, so that indexing them
+ # is checked under noUncheckedIndexedAccess and immutable objects can be passed.
+ #
+ # Args:
+ #     T_or_value (type or Element):
+ #     name (str): Path of the field, for error messages
+ #}
+{%- macro format_struct_input_typename(T_or_value, name) -%}
+    {%- set T = typing_util.get_type(T_or_value) -%}
+    {%- if typing_util.scalar_like(T_or_value) -%}
+        number
+    {%- elif issubclass(T, Values) -%}
+        { {%- for key, value in T_or_value.items() %} {{ key }}: {{ format_struct_input_typename(value, name ~ "." ~ key) }};{% endfor %} }
+    {%- elif is_sequence(T_or_value) -%}
+        {%- set element_types = [] -%}
+        {%- for element in T_or_value -%}
+            {{- element_types.append(format_struct_input_typename(element, name ~ "[" ~ loop.index0 ~ "]")) or "" -}}
+        {%- endfor -%}
+        {%- if element_types | unique(case_sensitive=true) | list | length == 1 -%}
+            {{ format_fixed_array(element_types[0], element_types | length, name) }}
+        {%- else -%}
+            {#- Empty, or the elements differ, such as Values with different keys -#}
+            readonly [{{ element_types | join(", ") }}]
+        {%- endif -%}
+    {%- elif spec.config.use_eigen_types -%}
+        { data: {{ format_fixed_array("number", ops.StorageOps.storage_dim(T_or_value), name) }} }
+    {%- else -%}
+        {{ format_fixed_array("number", ops.StorageOps.storage_dim(T_or_value), name) }}
+    {%- endif -%}
+{%- endmacro -%}
+
+{# ------------------------------------------------------------------------- #}
+
+{# Format a readonly tuple type written with the FixedArray helper
+ #
+ # Args:
+ #     element_type (str): TypeScript type of each element
+ #     length (int): Number of elements
+ #     name (str): Path of the field, for error messages
+ #}
+{%- macro format_fixed_array(element_type, length, name) -%}
+    {#- TypeScript stops expanding the recursive FixedArray type at a depth of 1000 -#}
+    {%- if length >= 1000 -%}
+        {{ raise("Struct input field {} has {} elements, but TypeScript can only check fixed-length arrays of up to 999".format(name, length)) }}
+    {%- endif -%}
+    FixedArray<{{ element_type }}, {{ length }}>
+{%- endmacro -%}
+
+{# ------------------------------------------------------------------------- #}
+
+{# Name of the type alias emitted for a struct input or output
+ #
+ # Args:
+ #     spec (Codegen):
+ #     name (str): Name of the input or output
+ #}
+{%- macro struct_typename(spec, name) -%}
+    {{ python_util.snakecase_to_camelcase(spec.name ~ "_" ~ name) }}
+{%- endmacro -%}
+
+{# ------------------------------------------------------------------------- #}
+
+{# Format the type of an input or output, using the emitted type alias for structs
+ #
+ # Args:
+ #     spec (Codegen):
+ #     name (str): Name of the input or output
+ #     T_or_value (type or Element):
+ #     output (bool): Whether the type is an input or output
+ #}
+{%- macro format_arg_typename(spec, name, T_or_value, output) -%}
+    {%- if issubclass(typing_util.get_type(T_or_value), Values) -%}
+        {{ struct_typename(spec, name) }}
+    {%- else -%}
+        {{ format_typename(T_or_value, name, output) }}
+    {%- endif -%}
+{%- endmacro -%}
 
 {# ------------------------------------------------------------------------- #}
 
@@ -53,11 +138,11 @@
         void
     {%- elif spec.outputs.keys() | length == 1 -%}
         {%- set name, type = spec.outputs.items() | first -%}
-        {{ format_typename(type, name, true) }}
+        {{ format_arg_typename(spec, name, type, true) }}
     {%- else -%}
 {
     {% for name, type in spec.outputs.items() %}
-  {{ name }}: {{ format_typename(type, name, true) }};
+  {{ name }}: {{ format_arg_typename(spec, name, type, true) }};
     {% endfor %}
 }
     {%- endif -%}
@@ -113,7 +198,7 @@
  #     spec (Codegen):
  #}
 {%- macro format_input_arg(name, T_or_value, spec) %}
-    {% if name in spec.unused_arguments %}_{% endif %}{{- name -}}: {{ format_typename(T_or_value, name, false) -}}
+    {% if name in spec.unused_arguments %}_{% endif %}{{- name -}}: {{ format_arg_typename(spec, name, T_or_value, false) -}}
 {% endmacro -%}
 
 {# ------------------------------------------------------------------------- #}
@@ -132,7 +217,32 @@
 
 {# ------------------------------------------------------------------------- #}
 
-{# Emit code to define matrix types
+{# Collect Matrix leaves from Values, sequences, or a single element
+ #
+ # Args:
+ #     element: Values, sequence, Matrix, or scalar
+ #     matrix_types_to_generate (List): Accumulator of {"name", "type"} dicts
+ #}
+{% macro collect_matrix_types_from(element, matrix_types_to_generate) %}
+    {% if issubclass(typing_util.get_type(element), Values) %}
+        {% for leaf in element.values_recursive() %}
+            {{- collect_matrix_types_from(leaf, matrix_types_to_generate) -}}
+        {% endfor %}
+    {% elif is_sequence(element) %}
+        {% for item in element %}
+            {{- collect_matrix_types_from(item, matrix_types_to_generate) -}}
+        {% endfor %}
+    {% else %}
+        {% set T = typing_util.get_type(element) %}
+        {% if issubclass(T, Matrix) %}
+            {{- matrix_types_to_generate.append({"name": T.__name__, "type": T}) or "" -}}
+        {% endif %}
+    {% endif %}
+{% endmacro %}
+
+{# ------------------------------------------------------------------------- #}
+
+{# Emit code to define matrix types, including matrices nested in Values or lists
  #
  # Args:
  #     elements (List):
@@ -140,10 +250,7 @@
 {% macro print_matrix_types(elements) %}
 {% set matrix_types_to_generate = [] %}
 {% for element in elements %}
-    {% set T = typing_util.get_type(element) %}
-    {% if issubclass(T, Matrix) %}
-        {{ matrix_types_to_generate.append({"name": T.__name__, "type": T}) or ""}}
-    {% endif %}
+    {{- collect_matrix_types_from(element, matrix_types_to_generate) -}}
 {% endfor %}
 {% for matrix in matrix_types_to_generate | unique(attribute="name") | sort(attribute="name") %}
 type {{ format_typename(matrix.type, "", true) }} = [
@@ -168,6 +275,33 @@ type {{ format_typename(matrix.type, "", true) }} = [
 {%- endif -%}
 ];
 {% endfor %}
+{% endmacro %}
+
+{# ------------------------------------------------------------------------- #}
+
+{# Emit code to define a type alias for each struct input and output
+ #
+ # Args:
+ #     spec (Codegen):
+ #}
+{% macro print_struct_types(spec) %}
+{% set typename_users = {"FixedArray": "the FixedArray helper"} %}
+{% set struct_types %}
+{% for name, type in (spec.inputs.items() | list) + (spec.outputs.items() | list) if issubclass(typing_util.get_type(type), Values) %}
+    {% set typename = struct_typename(spec, name) %}
+    {% if typename in typename_users %}
+        {{ raise("Struct argument {} would get the TypeScript type alias {}, the same as {}; rename it".format(name, typename, typename_users[typename])) }}
+    {% endif %}
+    {{- typename_users.update({typename: "struct argument " ~ name}) or "" -}}
+export type {{ typename }} = {{ format_typename(type, name, true) if name in spec.outputs else format_struct_input_typename(type, name) }};
+{% endfor %}
+{% endset %}
+{% if "FixedArray<" in struct_types %}
+type FixedArray<T, N extends number, R extends readonly T[] = []> = R["length"] extends N
+  ? R
+  : FixedArray<T, N, readonly [...R, T]>;
+{% endif %}
+{{ struct_types -}}
 {% endmacro %}
 
 {# ------------------------------------------------------------------------- #}
@@ -209,10 +343,64 @@ export function {{ python_util.snakecase_to_lower_camelcase(spec.name) }}({{- in
             {% endfor %}
         {% endfor %}
     {% endif %}
+{% elif issubclass(T, Values) or is_sequence(type) %}
+    {% set ns = namespace(iter=0) %}
+    const _{{ name }}: {{ format_arg_typename(spec, name, type, true) }} = {{ format_output_literal(type, terms, ns, "    ") }};
 {% elif is_symbolic(type) or T.__name__ == "float" %}
     const _{{ name }} = {{ terms[0][1] }};
+{% else %}
+    {{ raise("Unsupported output type {}".format(T)) }}
 {% endif %}
 {% endmacro %}
+
+{# ------------------------------------------------------------------------- #}
+
+{# Format an output value as a TypeScript literal, consuming its terms in storage order
+ #
+ # Args:
+ #     value (Element): Output value, possibly a Values or list nesting matrices and scalars
+ #     terms (List[Tuple[str]]): List of output terms for the enclosing output
+ #     ns (namespace): Holds `iter`, the index of the next unconsumed term
+ #     indent (str): Indentation of the line the literal starts on
+ #}
+{%- macro format_output_literal(value, terms, ns, indent) -%}
+    {%- set T = typing_util.get_type(value) -%}
+    {%- if issubclass(T, Values) -%}
+        {{- "{" -}}
+        {%- for key, sub_value in value.items() -%}
+            {{- "\n" ~ indent ~ "  " ~ key ~ ": " -}}
+            {{- format_output_literal(sub_value, terms, ns, indent + "  ") -}}
+            {{- "," -}}
+        {%- endfor -%}
+        {{- "\n" ~ indent ~ "}" -}}
+    {%- elif is_sequence(value) -%}
+        {{- "[" -}}
+        {%- for sub_value in value -%}
+            {{- "\n" ~ indent ~ "  " -}}
+            {{- format_output_literal(sub_value, terms, ns, indent + "  ") -}}
+            {{- "," -}}
+        {%- endfor -%}
+        {{- "\n" ~ indent ~ "]" -}}
+    {%- elif issubclass(T, Matrix) -%}
+        {%- set rows, cols = T.SHAPE -%}
+        {%- set start = ns.iter -%}
+        {%- set end = start + rows * cols -%}
+        {%- set ns.iter = end -%}
+        {%- if rows == 1 or cols == 1 -%}
+            [{{ terms[start:end] | map(attribute=1) | join(", ") }}]
+        {%- else -%}
+            {#- Terms are in column-major storage order, so row i is every rows-th term from i -#}
+            [{%- for i in range(rows) -%}
+                [{{ terms[start + i:end:rows] | map(attribute=1) | join(", ") }}]{% if not loop.last %}, {% endif %}
+            {%- endfor -%}]
+        {%- endif -%}
+    {%- elif is_symbolic(value) or T.__name__ == "float" -%}
+        {{- terms[ns.iter][1] -}}
+        {%- set ns.iter = ns.iter + 1 -%}
+    {%- else -%}
+        {{ raise("Unsupported output type {}".format(T)) }}
+    {%- endif -%}
+{%- endmacro -%}
 
 {# ------------------------------------------------------------------------- #}
 

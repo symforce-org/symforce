@@ -66,8 +66,8 @@ class GraphSolver {
   /**
    * Finish the indices.
    *
-   * This function has to be called after all indices are set and before the
-   * solve function is called.
+   * This function has to be called after all indices are set and before the solve function is
+   * called.
    */
   void finish_indices();
 
@@ -91,16 +91,14 @@ class GraphSolver {
   void SetMatrix21NodesFromStackedDevice(const double* const data, size_t offset, size_t num);
 
   /**
-   * Read the current value for the Matrix21 nodes into the stacked output host
-   * data.
+   * Read the current value for the Matrix21 nodes into the stacked output host data.
    *
    * The offset can be used to start reading from a specific index.
    */
   void GetMatrix21NodesToStackedHost(double* const data, size_t offset, size_t num);
 
   /**
-   * Read the current value for the Matrix21 nodes into the stacked output
-   * device data.
+   * Read the current value for the Matrix21 nodes into the stacked output device data.
    *
    * The offset can be used to start reading from a specific index.
    */
@@ -109,9 +107,9 @@ class GraphSolver {
   /**
    * Set the current number of active nodes of type Matrix21.
    *
-   * The value is set during initialization and this function is only needed if
-   * you want to change the problem between optimization runs. This is work in
-   * progress and can have performance impacts.
+   * The value is set during initialization and this function is only needed if you want to
+   * change the problem between optimization runs. This is work in progress and can have
+   * performance impacts.
    */
   void SetMatrix21Num(size_t num);
 
@@ -128,26 +126,26 @@ class GraphSolver {
   /**
    * Set the current number of Rosenbrock factors.
    *
-   * The value is set during initialization and this function is only needed if
-   * you want to change the problem between optimization runs. This is work in
-   * progress and can have performance impacts.
+   * The value is set during initialization and this function is only needed if you want to
+   * change the problem between optimization runs. This is work in progress and can have
+   * performance impacts.
    */
   void SetRosenbrockNum(size_t num);
 
  private:
   SolverParams<double> params_;
   int device_id_;
-  uint8_t* origin_ptr_;
+  uint8_t* origin_ptr_ = nullptr;
   size_t scratch_inout_size_;
   size_t allocation_size_;
 
-  int solver_iter_;
-  int pcg_iter_;
+  int solver_iter_ = 0;
+  int pcg_iter_ = 0;
 
   bool indices_valid_;
 
-  double pcg_r_0_norm2_;
-  double pcg_r_kp1_norm2_;
+  double pcg_r_0_norm2_ = 0;
+  double pcg_r_kp1_norm2_ = 0;
 
   size_t Matrix21_num_;
   size_t Matrix21_num_max_;

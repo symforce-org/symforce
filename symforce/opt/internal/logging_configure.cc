@@ -84,6 +84,7 @@ class SpdlogConfigurator {
   static SpdlogConfigurator g_spdlog_configurator_;
 };
 
+// NOLINTNEXTLINE(clang-diagnostic-global-constructors)
 SpdlogConfigurator SpdlogConfigurator::g_spdlog_configurator_{};
 
 }  // namespace internal

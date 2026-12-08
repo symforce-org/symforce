@@ -7,6 +7,9 @@
 
 #include <algorithm>
 
+// Defines the object::cast template that pytypes.h declares.
+#include <pybind11/cast.h>  // IWYU pragma: keep
+
 namespace py = pybind11;
 
 namespace caspar {
@@ -177,7 +180,7 @@ int GetDeviceId(const py::object& obj) {
     // This host translation unit calls the HIP runtime directly rather than
     // including cuda_to_hip.h, which also pulls in hipcub.
 #if defined(USE_HIP) || defined(__HIP_PLATFORM_AMD__)
-    hipPointerAttribute_t attrs;
+    hipPointerAttribute_t attrs{};
     hipError_t err = hipPointerGetAttributes(&attrs, ptr);
     if (err != hipSuccess) {
       hipGetLastError();
@@ -185,7 +188,7 @@ int GetDeviceId(const py::object& obj) {
     }
     return attrs.device;
 #else
-    cudaPointerAttributes attrs;
+    cudaPointerAttributes attrs{};
     cudaError_t err = cudaPointerGetAttributes(&attrs, ptr);
     if (err != cudaSuccess) {
       cudaGetLastError();

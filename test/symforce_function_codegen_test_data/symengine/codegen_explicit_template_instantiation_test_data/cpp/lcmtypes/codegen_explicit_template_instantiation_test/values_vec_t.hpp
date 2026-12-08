@@ -26,15 +26,15 @@ namespace codegen_explicit_template_instantiation_test
 class values_vec_t
 {
     public:
-        double x;
+        double x{};
 
-        double y;
+        double y{};
 
         ::eigen_lcm::Vector4d rot;
 
         std::array< ::eigen_lcm::Vector4d, 3 > rot_vec;
 
-        std::array< double, 3 > scalar_vec;
+        std::array< double, 3 > scalar_vec{};
 
         std::array< std::array< ::eigen_lcm::Vector4d, 3 >, 3 > list_of_lists;
 

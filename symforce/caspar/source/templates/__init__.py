@@ -9,7 +9,7 @@ from pathlib import Path
 
 import jinja2
 
-from symforce.codegen.format_util import format_cpp
+from symforce.codegen.template_util import FileType
 
 template_dir = Path(__file__).parent
 
@@ -17,13 +17,16 @@ env = jinja2.Environment(
     loader=jinja2.FileSystemLoader(template_dir),
     trim_blocks=True,
     lstrip_blocks=True,
+    keep_trailing_newline=True,
     undefined=jinja2.StrictUndefined,
 )
 
 
 def write_if_different(content: str, target: Path) -> None:
     if target.suffix in {".cpp", ".cc", ".cu", ".h", ".cuh"}:
-        formatted = format_cpp(content, str(target))
+        formatted = FileType.from_extension(target.suffix[1:]).autoformat(
+            content, template_name=target.name, output_path=target
+        )
     else:
         formatted = content
     if not target.exists() or formatted != target.read_text():

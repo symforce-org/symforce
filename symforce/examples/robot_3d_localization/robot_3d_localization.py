@@ -431,6 +431,7 @@ def generate(output_dir: Path) -> None:
 
 
 if __name__ == "__main__":
+    symforce.configure_logger()
     main()
 
     # Uncomment this to print generated C++ code

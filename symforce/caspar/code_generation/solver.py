@@ -4,11 +4,11 @@
 # ----------------------------------------------------------------------------
 
 
-import logging
 from dataclasses import dataclass
 from pathlib import Path
 
 import symforce.symbolic as sf
+from symforce import logger
 from symforce import typing as T
 from symforce.codegen.codegen import WARNING_MESSAGE
 from symforce.ops import LieGroupOps as Ops
@@ -78,7 +78,7 @@ class Solver:
         The Solver object also generates several kernels needed for the optimization.
         """
         if sf.epsilon() == 0:
-            logging.warning(WARNING_MESSAGE)
+            logger.warning(WARNING_MESSAGE)
 
         self.struct_name = "GraphSolver"
         self.caslib = caslib

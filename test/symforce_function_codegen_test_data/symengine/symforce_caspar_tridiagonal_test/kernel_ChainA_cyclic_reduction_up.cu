@@ -14,9 +14,8 @@ __global__ void __launch_bounds__(32, 1)
                                   unsigned int soluk_num_alloc, int soluk_offset, int soluk_stride,
                                   size_t problem_size) {
   const int global_thread_idx = blockIdx.x * blockDim.x + threadIdx.x;
-  // Scratch data, then the shared indices of each shared accessor; dynamic, so
-  // that it may exceed the 48 KB static shared memory limit (see the launch
-  // below).
+  // Scratch data, then the shared indices of each shared accessor; dynamic, so that it may exceed
+  // the 48 KB static shared memory limit (see the launch below).
   extern __shared__ __align__(16) uint8_t inout_shared[];
 
   double r0 = 0, r1 = 0, r2 = 0, r3 = 0, r4 = 0, r5 = 0, r6 = 0, r7 = 0, r8 = 0, r9 = 0, r10 = 0,
@@ -88,8 +87,8 @@ void ChainACyclicReductionUp(double* eqk, unsigned int eqk_num_alloc, int eqk_of
   ChainACyclicReductionUpKernel<<<n_blocks, 32, 512>>>(
       eqk, eqk_num_alloc, eqk_offset, eqk_stride, x, x_num_alloc, x_offset, x_stride, soluk,
       soluk_num_alloc, soluk_offset, soluk_stride, problem_size);
-  // A launch that fails (e.g. from exceeding shared memory or register limits)
-  // otherwise leaves its outputs untouched without any error.
+  // A launch that fails (e.g. from exceeding shared memory or register limits) otherwise leaves its
+  // outputs untouched without any error.
   const cudaError_t launch_error = cudaGetLastError();
   if (launch_error != cudaSuccess) {
     throw std::runtime_error(std::string("ChainACyclicReductionUpKernel launch failed: ") +

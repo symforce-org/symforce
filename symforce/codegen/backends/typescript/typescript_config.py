@@ -22,7 +22,8 @@ class TypeScriptConfig(CodegenConfig):
     Args:
         doc_comment_line_prefix: Prefix applied to each line in a docstring
         line_length: Maximum allowed line length in docstrings; used for formatting docstrings.
-        use_eigen_types: Use eigen_lcm types for vectors instead of arrays (not supported in TypeScript)
+        use_eigen_types: Access vectors nested in Values inputs as eigen_lcm-style objects
+                         (``key.data[i]``) instead of plain arrays (``key[i]``)
         autoformat: Run a code formatter on the generated code
         custom_preamble: An optional string to be prepended on the front of the rendered template
         cse_optimizations: Optimizations argument to pass to :func:`sf.cse <symforce.symbolic.cse>`
@@ -33,7 +34,7 @@ class TypeScriptConfig(CodegenConfig):
 
     doc_comment_line_prefix: str = "//"
     line_length: int = 100
-    use_eigen_types: bool = False  # Not supported in TypeScript
+    use_eigen_types: bool = False
 
     @classmethod
     def backend_name(cls) -> str:
@@ -72,4 +73,4 @@ class TypeScriptConfig(CodegenConfig):
         """
         Format accessor for eigen_lcm types.
         """
-        raise NotImplementedError("TypeScript does not support eigen_lcm")
+        return f"{key}.data[{i}]"

@@ -267,7 +267,13 @@ class CppStruct(StructBuilder, CppBase):
             for comment in member.comments:
                 code(2, "// %s", comment)
             declaration = declare_member(member)
-            code(2, declaration + ";\n")
+            needs_default_init = member.type_ref.is_non_string_primitive_type() and (
+                not isinstance(member, ArrayMember)
+                or member.get_inline_capacity() is not None
+                or member.is_constant_size()
+            )
+            initializer = "{}" if needs_default_init else ""
+            code(2, declaration + initializer + ";\n")
         return code.getvalue().rstrip()
 
     def define_constants(self):
@@ -363,14 +369,14 @@ class CppStruct(StructBuilder, CppBase):
         # other, or no arrays
         if depth == member.ndim:
             if member.type_ref.name == "string":
-                code.start(indent, "char* __cstr = (char*) this->%s", member.name)
+                code.start(
+                    indent,
+                    "tlen = __string_encode_array(buf, offset + pos, maxlen - pos, &this->%s",
+                    member.name,
+                )
                 for i in range(depth):
                     code.add("[a%d]", i)
-                code.end(".c_str();")
-                code(
-                    indent,
-                    "tlen = __string_encode_array(buf, offset + pos, maxlen - pos, &__cstr, 1);",
-                )
+                code.end(", 1);")
             else:
                 code.start(indent, "tlen = this->%s", member.name)
                 for i in range(depth):
@@ -456,11 +462,10 @@ class CppStruct(StructBuilder, CppBase):
         else:
             if member.type_ref.is_primitive_type():
                 if member.type_ref.name == "string":
-                    code(1, "char* %s_cstr = (char*) this->%s.c_str();", member.name, member.name)
                     code(
                         1,
                         "tlen = __string_encode_array(buf, offset + pos, maxlen - pos,"
-                        " &%s_cstr, 1);",
+                        " &this->%s, 1);",
                         member.name,
                     )
                 else:

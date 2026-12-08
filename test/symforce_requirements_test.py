@@ -73,6 +73,9 @@ class SymforceRequirementsTest(TestCase):
 
             output_requirements_file.write_text(requirements_contents)
 
+        # Soup Sieve requires Python 3.11.5 or newer in the docs environment.
+        python_version = "3.11.5" if version == 11 else f"3.{version}"
+
         # Do not use the cache if we have no custom args (for hermeticity)
         extra_uv_args = self._UV_ARGS or ["--no-cache"]
 
@@ -82,9 +85,11 @@ class SymforceRequirementsTest(TestCase):
                     python_util.find_uv_bin(),
                     "pip",
                     "compile",
-                    "--all-extras",
+                    # The docs dependencies are not pinned for Python 3.10, since some of them have
+                    # dropped support for it
+                    *(["--extra=dev", "--extra=setup"] if version == 10 else ["--all-extras"]),
                     f"--output-file={output_requirements_file}",
-                    f"--python-version=3.{version}",
+                    f"--python-version={python_version}",
                     "pyproject.toml",
                 ]
                 + extra_uv_args,

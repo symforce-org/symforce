@@ -5,10 +5,10 @@
 
 from __future__ import annotations
 
-import logging
 import textwrap
 from abc import abstractmethod
 
+from symforce import logger
 from symforce import typing as T
 from symforce.ops import StorageOps
 
@@ -716,7 +716,7 @@ class Tunable(TunableShared):
         after: str | None = None,
         block_size: int = 1024,
     ) -> None:
-        logging.warning("Tunable is deprecated, use TunableShared instead")
+        logger.warning("Tunable is deprecated, use TunableShared instead")
         super().__init__(
             name,
             storage,
@@ -765,7 +765,7 @@ class Constant(ConstantSequential):
         after: str | None = None,
         block_size: int = 1024,
     ) -> None:
-        logging.warning("Constant is deprecated, use ConstantSequential instead")
+        logger.warning("Constant is deprecated, use ConstantSequential instead")
         super().__init__(
             name,
             storage,

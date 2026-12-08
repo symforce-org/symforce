@@ -32,8 +32,8 @@ void RosenbrockJtjnjtrDirect(double* x_njtr, unsigned int x_njtr_num_alloc,
   RosenbrockJtjnjtrDirectKernel<<<n_blocks, 1024, 24576>>>(x_njtr, x_njtr_num_alloc, x_njtr_indices,
                                                            x_jac, x_jac_num_alloc, out_x_njtr,
                                                            out_x_njtr_num_alloc, problem_size);
-  // A launch that fails (e.g. from exceeding shared memory or register limits)
-  // otherwise leaves its outputs untouched without any error.
+  // A launch that fails (e.g. from exceeding shared memory or register limits) otherwise leaves its
+  // outputs untouched without any error.
   const cudaError_t launch_error = cudaGetLastError();
   if (launch_error != cudaSuccess) {
     throw std::runtime_error(std::string("RosenbrockJtjnjtrDirectKernel launch failed: ") +

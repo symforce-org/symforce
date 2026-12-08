@@ -12,9 +12,8 @@ __global__ void __launch_bounds__(1024, 1)
                            double* target, unsigned int target_num_alloc, double* const out_rTr,
                            size_t problem_size) {
   const int global_thread_idx = blockIdx.x * blockDim.x + threadIdx.x;
-  // Scratch data, then the shared indices of each shared accessor; dynamic, so
-  // that it may exceed the 48 KB static shared memory limit (see the launch
-  // below).
+  // Scratch data, then the shared indices of each shared accessor; dynamic, so that it may exceed
+  // the 48 KB static shared memory limit (see the launch below).
   extern __shared__ __align__(16) uint8_t inout_shared[];
   constexpr unsigned int b_indices_shared_offset = 16384;
 
@@ -70,8 +69,8 @@ void ChainBPriorScore(double* b, unsigned int b_num_alloc, SharedIndex* b_indice
   }
   ChainBPriorScoreKernel<<<n_blocks, 1024, 24576>>>(b, b_num_alloc, b_indices, target,
                                                     target_num_alloc, out_rTr, problem_size);
-  // A launch that fails (e.g. from exceeding shared memory or register limits)
-  // otherwise leaves its outputs untouched without any error.
+  // A launch that fails (e.g. from exceeding shared memory or register limits) otherwise leaves its
+  // outputs untouched without any error.
   const cudaError_t launch_error = cudaGetLastError();
   if (launch_error != cudaSuccess) {
     throw std::runtime_error(std::string("ChainBPriorScoreKernel launch failed: ") +

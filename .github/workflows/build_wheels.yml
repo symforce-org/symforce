@@ -41,8 +41,8 @@ jobs:
       fail-fast: false
       matrix:
         os:
-          - deploy_target: 14.0
-            runner: macos-14
+          - deploy_target: "15.0"
+            runner: macos-15
             arch: arm64
         python-version: [cp310, cp311, cp312, cp313, cp314]
 
