@@ -177,6 +177,17 @@ int GetDeviceId(const py::object& obj) {
     auto interface = obj.attr("__cuda_array_interface__").cast<py::dict>();
     auto data = interface["data"].cast<py::tuple>();
     void* ptr = reinterpret_cast<void*>(data[0].cast<size_t>());
+    // This host translation unit calls the HIP runtime directly rather than
+    // including cuda_to_hip.h, which also pulls in hipcub.
+#if defined(USE_HIP) || defined(__HIP_PLATFORM_AMD__)
+    hipPointerAttribute_t attrs{};
+    hipError_t err = hipPointerGetAttributes(&attrs, ptr);
+    if (err != hipSuccess) {
+      hipGetLastError();
+      return -1;
+    }
+    return attrs.device;
+#else
     cudaPointerAttributes attrs{};
     cudaError_t err = cudaPointerGetAttributes(&attrs, ptr);
     if (err != cudaSuccess) {
@@ -184,6 +195,7 @@ int GetDeviceId(const py::object& obj) {
       return -1;
     }
     return attrs.device;
+#endif
   } catch (...) {
     return -1;  // Fallback if interface or attributes aren't available
   }

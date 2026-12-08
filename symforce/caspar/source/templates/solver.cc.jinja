@@ -7,6 +7,9 @@
 #include <stdexcept>
 #include <algorithm>
 #include <chrono>
+#include <cstdio>
+#include <string>
+#include <utility>
 
 #include "caspar_mappings.h"
 #include "shared_indices.h"
@@ -535,6 +538,7 @@ void {{ solver.struct_name }}::DoUpdateStep() {
 
 void {{ solver.struct_name }}::DoUpdateRFirst() {
     Zero({{solver_key("r_0_norm2_tot")}}, {{solver_key("r_0_norm2_tot")}}+1);
+    Zero({{solver_key("r_kp1_norm2_tot")}}, {{solver_key("r_kp1_norm2_tot")}}+1);
 
     {% for nodetype in solver.node_types %}
     {{nodetype.__name__}}UpdateRFirst(
