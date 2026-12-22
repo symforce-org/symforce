@@ -105,6 +105,68 @@ class SymforceValuesTest(LieGroupOpsTestMixin, TestCase):
         string = repr(v)
         logger.debug("v:\n%s", string)
 
+    def test_get_nested_key(self) -> None:
+        pose = sf.Pose3.identity()
+        values = Values(frame=Values(state=Values(pose=pose)))
+        self.assertIs(values.get("frame.state.pose"), pose)
+        self.assertIs(values.get("frame.state"), values["frame.state"])
+
+    def test_get_indexed_key(self) -> None:
+        pose = sf.Pose3.identity()
+        values = Values(
+            frames=[Values(pose=pose)],
+            measurements=[[1, 2], [3, 4]],
+            pixels=np.array([[5, 6], [7, 8]]),
+        )
+        self.assertIs(values.get("frames[0].pose"), pose)
+        self.assertEqual(values.get("measurements[1][0]"), 3)
+        self.assertEqual(values.get("pixels[1][0]"), 7)
+
+    def test_get_scoped_key(self) -> None:
+        values = Values(measurement=1)
+        with values.scope("frame"):
+            self.assertIsNone(values.get("measurement"))
+            values["measurement"] = 2
+            self.assertEqual(values.get("measurement"), 2)
+            with values.scope("camera"):
+                values["measurement"] = 3
+                self.assertEqual(values.get("measurement"), 3)
+            self.assertEqual(values.get("measurement"), 2)
+        self.assertEqual(values.get("measurement"), 1)
+        self.assertEqual(values.get("frame.camera.measurement"), 3)
+
+    def test_get_preserves_falsey_values(self) -> None:
+        nested = Values(zero=0, flag=False, empty=[], text="", nothing=None)
+        values = Values(nested=nested)
+        fallback = object()
+        for key, value in nested.items():
+            self.assertIs(values.get(f"nested.{key}", fallback), value)
+
+    def test_get_missing_path_does_not_mutate(self) -> None:
+        values = Values(frames=[Values(measurement=1)], measurements=[[2, 3]])
+        initial_keys = values.keys_recursive()
+        initial_storage = values.to_storage()
+        fallback = object()
+        for key in (
+            "missing",
+            "missing.child",
+            "frames[0].missing",
+            "frames[4].measurement",
+            "measurements[2]",
+            "measurements[0][5]",
+        ):
+            self.assertIs(values.get(key, fallback), fallback)
+            self.assertIsNone(values.get(key))
+        self.assertEqual(values.keys_recursive(), initial_keys)
+        self.assertEqual(values.to_storage(), initial_storage)
+
+    def test_get_preserves_invalid_path_errors(self) -> None:
+        values = Values(measurements=[1, 2], scalar=3)
+        with self.assertRaises(InvalidKeyError):
+            values.get("measurements[bad]")
+        with self.assertRaises(TypeError):
+            values.get("scalar[0]")
+
     def test_name_scope(self) -> None:
         s = sf.Symbol("foo.blah")
         self.assertEqual("foo.blah", s.name)

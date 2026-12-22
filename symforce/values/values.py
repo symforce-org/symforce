@@ -86,7 +86,10 @@ class Values(T.MutableMapping[str, T.Any]):
 
     def get(self, key: str, default: T.Optional[T.Any] = None) -> T.Any:
         """
-        Return the value for key if key is in the dictionary, else default.
+        Return the value at key, resolving paths and name scopes as in ``self[key]``.
+
+        Return default for missing keys or out-of-bounds sequence indices. Invalid paths and
+        attempts to index non-sequence values raise the same errors as ``self[key]``.
 
         Args:
             key (str):
@@ -95,7 +98,10 @@ class Values(T.MutableMapping[str, T.Any]):
         Returns:
             any: self[key] or default
         """
-        return self.dict.get(key, default)
+        try:
+            return self[key]
+        except (KeyError, IndexError):
+            return default
 
     def __deepcopy__(self, memo: T.Dict[int, T.Any]) -> Values:
         """
