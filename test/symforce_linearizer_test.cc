@@ -125,3 +125,48 @@ TEST_CASE("Relinearization is consistent w/ respect to factor order", "[lineariz
     CHECK(linearization.rhs == rhs);
   }
 }
+
+TEST_CASE("FactorResidualOffsetAndDim gives the residual block of each factor", "[linearizer]") {
+  const std::vector<sym::Key> keys({'x', 'y'});
+  const sym::Valuesd values = GetValues(keys);
+  const Eigen::Matrix2d J1 = (Eigen::Matrix2d() << 1, 2, 3, 4).finished();
+  const Eigen::Matrix2d J2 = (Eigen::Matrix2d() << 5, 6, 7, 8).finished();
+  using M32 = Eigen::Matrix<double, 3, 2>;
+  const M32 J3 = (M32() << 9, 10, 11, 12, 13, 14).finished();
+  const sym::Factord dense_3d = sym::Factord::Jacobian(
+      [J3](const double x, const double y, Eigen::Vector3d* const res, M32* const jac) {
+        if (res != nullptr) {
+          *res = J3 * Eigen::Vector2d(x, y);
+        }
+        if (jac != nullptr) {
+          *jac = J3;
+        }
+      },
+      keys);
+
+  // Sparse and dense factors are tracked separately internally, so interleave them, with
+  // different residual dimensions
+  const std::vector<sym::Factord> factors = {GetSparseFactor(J1, keys), dense_3d,
+                                             GetSparseFactor(J2, keys), GetDenseFactor(J1, keys)};
+
+  sym::Linearizer<double> linearizer("residual_offsets", factors, keys);
+  sym::SparseLinearizationd linearization;
+
+  // The first linearization and later relinearizations fill the residual differently
+  for (int i = 0; i < 2; ++i) {
+    linearizer.Relinearize(values, linearization);
+
+    int32_t expected_offset = 0;
+    for (size_t factor_index = 0; factor_index < factors.size(); ++factor_index) {
+      const auto [offset, dim] = linearizer.FactorResidualOffsetAndDim(factor_index);
+      Eigen::VectorXd factor_residual;
+      factors[factor_index].Linearize(values, &factor_residual);
+
+      CHECK(offset == expected_offset);
+      CHECK(dim == factor_residual.size());
+      CHECK(linearization.residual.segment(offset, dim) == factor_residual);
+      expected_offset += dim;
+    }
+    CHECK(expected_offset == linearization.residual.size());
+  }
+}

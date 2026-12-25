@@ -75,6 +75,15 @@ class Linearizer {
   // for each key in Keys().
   const std::unordered_map<key_t, index_entry_t>& StateIndex() const;
 
+  /**
+   * The offset and dimension of the residual of ``factors[factor_index]`` within the combined
+   * residual (and the rows of the combined jacobian), i.e. that factor's residual is
+   * ``linearization.residual.segment(offset, dim)``.
+   *
+   * Only valid if IsInitialized() returns true (i.e., after the first call to Relinearize).
+   */
+  std::pair<int32_t, int32_t> FactorResidualOffsetAndDim(size_t factor_index) const;
+
  private:
   /**
    * Allocate all factor storage and compute sparsity pattern. This does a lot of index
@@ -125,6 +134,10 @@ class Linearizer {
   // The index for each factor in the values.  Cached the first time we linearize, to avoid repeated
   // unordered_map lookups
   std::vector<std::vector<index_entry_t>> factor_indices_;
+
+  // Offset of each factor's residual in the combined residual, in the order of factors_, plus the
+  // total residual dimension at the end (so factor i spans [offsets[i], offsets[i + 1]))
+  std::vector<int32_t> factor_residual_offsets_;
 
   bool include_jacobians_;
 

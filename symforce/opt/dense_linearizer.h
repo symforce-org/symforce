@@ -7,6 +7,7 @@
 
 #include <string>
 #include <unordered_map>
+#include <utility>
 #include <vector>
 
 #include <lcmtypes/sym/linearization_offsets_t.hpp>
@@ -62,6 +63,15 @@ class DenseLinearizer {
   const std::unordered_map<key_t, index_entry_t>& StateIndex() const;
 
   /**
+   * The offset and dimension of the residual of ``factors[factor_index]`` within the combined
+   * residual (and the rows of the combined jacobian), i.e. that factor's residual is
+   * ``linearization.residual.segment(offset, dim)``.
+   *
+   * Only valid if IsInitialized() returns true (i.e., after the first call to Relinearize).
+   */
+  std::pair<int32_t, int32_t> FactorResidualOffsetAndDim(size_t factor_index) const;
+
+  /**
    * Update linearization at a new evaluation point.
    * This is more efficient than reconstructing this object repeatedly. On the first call, it will
    * allocate memory and perform analysis needed for efficient repeated relinearization.
@@ -91,6 +101,10 @@ class DenseLinearizer {
   // The index for each factor in the values. Cached the first time we linearize, to avoid repeated
   // unordered_map lookups
   std::vector<std::vector<index_entry_t>> factor_indices_;
+
+  // Offset of each factor's residual in the combined residual, in the order of factors_, plus the
+  // total residual dimension at the end (so factor i spans [offsets[i], offsets[i + 1]))
+  std::vector<int32_t> factor_residual_offsets_;
 
   // One std::vector<linearization_offsets_t> per factor in factors_ (same order).
   // nth linearization_offsets_t of a vector is the offsets into factor and state vectors of the
